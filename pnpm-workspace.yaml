@@ -1,0 +1,34 @@
+packages:
+  - '.'
+
+nodeLinker: hoisted
+
+# Keep native downloads and rebuilds explicit under pnpm's lifecycle policy.
+onlyBuiltDependencies:
+  - '@bitdisaster/exe-icon-extractor'
+  - '@nestjs/core'
+  - '@sentry/cli'
+  - '@swc/core'
+  - electron
+  - electron-winstaller
+  - esbuild
+  - fs-xattr
+  - fsevents
+  - keytar
+  - koffi
+  - lefthook
+  - macos-alias
+  - protobufjs
+  - sharp
+
+overrides:
+  # A single compatible version keeps the hoisted tree from shipping nested copies in ASAR.
+  '@opentelemetry/semantic-conventions': '1.45.0'
+  handlebars: '^4.7.9'
+  tar: '^7.5.22'
+
+patchedDependencies:
+  app-builder-lib@26.15.3: patches/app-builder-lib@26.15.3.patch
+  '@pengx17/electron-forge-maker-appimage@1.2.1': patches/@pengx17__electron-forge-maker-appimage@1.2.1.patch
+  '@electron-forge/core@7.11.1': patches/@electron-forge__core@7.11.1.patch
+  '@bitdisaster/exe-icon-extractor@1.0.10': patches/@bitdisaster__exe-icon-extractor@1.0.10.patch
