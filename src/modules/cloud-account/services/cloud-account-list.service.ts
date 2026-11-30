@@ -105,9 +105,28 @@ export function createCloudAccountListService(deps: CloudAccountListDependencies
         deps.warn('Failed to read current classic account info during listing', error);
       }
       const classicUsesCredentialStore = await deps.usesCredentialStore('classic');
-      const activeClassicAccountId = classicUsesCredentialStore
+      let activeClassicAccountId = classicUsesCredentialStore
         ? deps.getActiveAccountId('classic')
         : '';
+      if (classicUsesCredentialStore) {
+        const systemToken = await deps.readSystemAccountToken().catch((error: unknown) => {
+          deps.warn(
+            'Failed to read system credential store for classic active account',
+            error instanceof CredentialStoreReadError ? error.code : 'unavailable',
+          );
+          return null;
+        });
+        if (systemToken?.refreshToken) {
+          const systemMatches = accounts.filter(
+            (account) =>
+              account.provider === 'google' &&
+              account.token.refresh_token === systemToken.refreshToken,
+          );
+          if (systemMatches.length === 1) {
+            activeClassicAccountId = systemMatches[0].id;
+          }
+        }
+      }
       const ideUsesCredentialStore = await deps.usesCredentialStore('ide');
       if (!ideUsesCredentialStore) {
         try {

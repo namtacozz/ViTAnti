@@ -16,60 +16,19 @@ export type ManualAccountRecommendations = ReadonlyMap<
   readonly ManualAccountRecommendation[]
 >;
 
-const QUOTA_GROUP_TOKENS: Array<'gemini' | 'claude'> = ['gemini', 'claude'];
 const GROUP_MATCHERS: Record<'gemini' | 'claude', readonly string[]> = {
   gemini: ['gemini'],
   claude: ['claude', 'gpt', '3p'],
 };
 
 export function getAccountFiveHourScore(account: CloudAccountView): number {
-  const groups = account.quota?.quota_groups;
-  if (!groups || groups.length === 0) {
-    return -1;
-  }
-
-  const values: number[] = [];
-  for (const family of QUOTA_GROUP_TOKENS) {
-    const tokens = GROUP_MATCHERS[family];
-    const matchedGroups = groups.filter((group) =>
-      tokens.some((token) => group.display_name.toLowerCase().includes(token)),
-    );
-    const fiveHourPercentages = matchedGroups
-      .flatMap((group) => group.buckets)
-      .filter((bucket) => !isWeeklyQuotaBucket(bucket))
-      .map((bucket) => Math.round(bucket.remaining_fraction * 100));
-
-    if (fiveHourPercentages.length > 0) {
-      values.push(Math.min(...fiveHourPercentages));
-    }
-  }
-
-  if (values.length === 0) {
-    return -1;
-  }
-
-  return Math.round(values.reduce((sum, val) => sum + val, 0) / values.length);
+  const { fiveHour } = getGeminiQuotaSummary(account);
+  return fiveHour ?? -1;
 }
 
 function getAccountWeeklyScore(account: CloudAccountView): number {
-  const groups = account.quota?.quota_groups;
-  if (!groups || groups.length === 0) {
-    return -1;
-  }
-
-  const values: number[] = [];
-  for (const family of QUOTA_GROUP_TOKENS) {
-    const [weekly] = selectWeeklyQuotaItems(groups, GROUP_MATCHERS[family]);
-    if (weekly) {
-      values.push(weekly.percentage);
-    }
-  }
-
-  if (values.length === 0) {
-    return -1;
-  }
-
-  return Math.round(values.reduce((sum, val) => sum + val, 0) / values.length);
+  const { weekly } = getGeminiQuotaSummary(account);
+  return weekly ?? -1;
 }
 
 export function getGeminiQuotaSummary(account: CloudAccountView): {
@@ -126,12 +85,19 @@ export function getManualAccountRecommendations(
   const recommendations = new Map<string, readonly ManualAccountRecommendation[]>();
   const ordered = sortAccountsByQuotaPriority(accounts);
 
-  const best = ordered.find((account) => {
-    if (account.status === 'expired' || account.status_reason === 'service_disabled') {
-      return false;
-    }
-    return getAccountFiveHourScore(account) > 0;
-  });
+  const best =
+    ordered.find((account) => {
+      if (account.status === 'expired' || account.status_reason === 'service_disabled') {
+        return false;
+      }
+      return getAccountFiveHourScore(account) > 0;
+    }) ??
+    ordered.find((account) => {
+      if (account.status_reason === 'service_disabled') {
+        return false;
+      }
+      return getAccountFiveHourScore(account) > 0;
+    });
 
   if (best) {
     recommendations.set(best.id, [

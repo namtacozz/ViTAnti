@@ -56,7 +56,11 @@ function getUpdater(): NsisUpdater {
   next.allowPrerelease = false;
   next.disableWebInstaller = true;
   next.disableDifferentialDownload = true;
-  next.setFeedURL({ provider: 'generic', url: updateFeedUrl() });
+  if (process.env.AGM_UPDATE_ALLOW_UNMANAGED === '1' && process.env.AGM_UPDATE_FEED_URL?.trim()) {
+    next.setFeedURL({ provider: 'generic', url: process.env.AGM_UPDATE_FEED_URL.trim() });
+  } else {
+    next.setFeedURL({ provider: 'github', owner: 'namtacozz', repo: 'ViTAnti' });
+  }
   next.logger = {
     info: (message?: unknown) => logger.info(`NsisUpdater: ${String(message ?? '')}`),
     warn: (message?: unknown) => logger.warn(`NsisUpdater: ${String(message ?? '')}`),

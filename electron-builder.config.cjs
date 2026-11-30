@@ -33,4 +33,11 @@ module.exports = {
     deleteAppDataOnUninstall: false,
     artifactName: `ViTAnti-Setup-\${version}-win32-${arch}.exe`,
   },
+  publish: [
+    {
+      provider: 'github',
+      owner: 'namtacozz',
+      repo: 'ViTAnti',
+    },
+  ],
 };

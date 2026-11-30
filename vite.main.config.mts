@@ -77,6 +77,12 @@ export default defineConfig(({ mode }) => {
       : [],
     define: {
       'process.env.SENTRY_DSN': JSON.stringify(process.env.SENTRY_DSN || env.SENTRY_DSN),
+      'process.env.ANTIGRAVITY_OAUTH_CLIENT_ID': JSON.stringify(
+        process.env.ANTIGRAVITY_OAUTH_CLIENT_ID || env.ANTIGRAVITY_OAUTH_CLIENT_ID || '',
+      ),
+      'process.env.ANTIGRAVITY_OAUTH_CLIENT_SECRET': JSON.stringify(
+        process.env.ANTIGRAVITY_OAUTH_CLIENT_SECRET || env.ANTIGRAVITY_OAUTH_CLIENT_SECRET || '',
+      ),
       OPEN_TELEMETRY_BUILD_CONFIG: JSON.stringify(
         createOpenTelemetryBuildConfig(openTelemetryBuildEnv),
       ),

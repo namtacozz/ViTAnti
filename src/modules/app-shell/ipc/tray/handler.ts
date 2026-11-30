@@ -14,6 +14,7 @@ let lastAccount: TrayAccount | null = null;
 let lastLanguage = 'en';
 let onQuitRequested: (() => void | Promise<void>) | null = null;
 let accountReadVersion = 0;
+let lastPopupBlurAt = 0;
 
 const TRAY_POPUP_WIDTH = 248;
 const TRAY_POPUP_HEIGHT = 172;
@@ -66,6 +67,7 @@ function getOrCreateTrayPopup(): BrowserWindow {
 
   popup.on('blur', () => {
     if (!popup.isDestroyed() && popup.isVisible()) {
+      lastPopupBlurAt = Date.now();
       popup.hide();
     }
   });
@@ -88,6 +90,9 @@ function toggleCozyTrayMenu(currentTray: Tray): void {
   const popup = getOrCreateTrayPopup();
   if (popup.isVisible()) {
     popup.hide();
+    return;
+  }
+  if (Date.now() - lastPopupBlurAt < 250) {
     return;
   }
 

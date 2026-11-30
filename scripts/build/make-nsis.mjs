@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const arch = process.argv[2] || 'x64';
@@ -17,6 +18,16 @@ const packaged = path.resolve(
 const resources = path.join(packaged, 'resources');
 assert(existsSync(path.join(resources, 'app.asar')), 'Forge packaged app is required first');
 assert(existsSync(path.join(packaged, 'vitanti.exe')), 'Packaged executable vitanti.exe is missing');
+
+writeFileSync(
+  path.join(resources, 'app-update.yml'),
+  YAML.stringify({
+    provider: 'github',
+    owner: 'namtacozz',
+    repo: 'ViTAnti',
+    updaterCacheDirName: 'vitanti-updater',
+  }),
+);
 
 const output = path.resolve(projectRoot, process.env.AGM_NSIS_OUTPUT || `out/make/nsis/${arch}`);
 const builderCli = path.join(

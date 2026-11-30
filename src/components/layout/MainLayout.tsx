@@ -20,7 +20,7 @@ export const MainLayout: React.FC = () => {
     <div
       className={cn(
         'bg-background text-foreground flex h-screen flex-col overflow-hidden',
-        !isMaximized && 'border-border rounded-[18px] border-[2.5px]',
+        !isMaximized && 'border-border border-[2.5px]',
       )}
     >
       <main data-slot="app-content" className="flex min-w-0 flex-1 flex-col overflow-hidden">

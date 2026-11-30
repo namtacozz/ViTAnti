@@ -23,7 +23,10 @@ export function QuotaAlertCozyPopup({ accounts, enabled }: QuotaAlertCozyPopupPr
     return null;
   }
 
-  const activeAccount = accounts.find((account) => account.is_active_classic);
+  const activeAccount =
+    accounts.find((account) => account.is_active_classic) ??
+    accounts.find((account) => account.is_active_ide) ??
+    accounts.find((account) => account.is_active);
   if (!activeAccount) {
     return null;
   }

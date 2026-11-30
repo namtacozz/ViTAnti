@@ -22,7 +22,12 @@ export function CozyTrayMenu() {
     return () => window.removeEventListener('focus', onFocus);
   }, [refetch]);
 
-  const activeAccount = accounts?.find((acc) => acc.is_active_classic) ?? accounts?.[0] ?? null;
+  const activeAccount =
+    accounts?.find((acc) => acc.is_active_agy) ??
+    accounts?.find((acc) => acc.is_active_classic) ??
+    accounts?.find((acc) => acc.is_active_ide) ??
+    accounts?.find((acc) => acc.is_active) ??
+    null;
   const geminiQuota = activeAccount ? getGeminiQuotaSummary(activeAccount) : null;
 
   return (

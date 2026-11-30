@@ -196,7 +196,7 @@ function CloudAccountListContent() {
   const handleForcePoll = () => {
     if (forcePollMutation.isPending) return;
     forcePollMutation.mutate(undefined, {
-      onSuccess: () => toast({ title: t('cloud.polling') }),
+      onSuccess: () => toast({ title: t('cloud.toast.pollComplete'), variant: 'success' }),
       onError: (err) =>
         toast({
           error: err,

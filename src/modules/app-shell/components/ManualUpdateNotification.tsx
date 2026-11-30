@@ -142,13 +142,13 @@ export function ManualUpdateNotification() {
     <>
       <div
         hidden={detailsTarget !== null}
-        className="pointer-events-none fixed top-4 right-4 z-110 w-[min(calc(100vw-2rem),24rem)]"
+        className="pointer-events-none fixed right-4 bottom-4 z-110 w-[min(calc(100vw-2rem),22rem)]"
       >
-        <div className="bg-popover text-popover-foreground pointer-events-auto rounded-md border p-4 shadow-lg">
+        <div className="border-border bg-card text-card-foreground pointer-events-auto rounded-[18px] border-[2.5px] p-3.5">
           <div className="flex items-start gap-3">
             <div className="flex-1 space-y-1">
-              <div className="text-sm font-semibold">{title}</div>
-              <div className="text-muted-foreground text-sm">{description}</div>
+              <div className="text-sm font-bold">{title}</div>
+              <div className="text-muted-foreground text-xs">{description}</div>
               {update.platform === 'darwin' && (
                 <div className="text-muted-foreground text-xs">
                   {t('update.available.macosUnsignedNote')}
@@ -157,7 +157,7 @@ export function ManualUpdateNotification() {
             </div>
             <button
               type="button"
-              className="text-muted-foreground hover:text-foreground rounded-md p-1 transition-colors"
+              className="text-muted-foreground hover:text-foreground rounded-[9px] p-1 transition-colors"
               aria-label={t('update.available.dismiss')}
               onClick={dismiss}
             >
@@ -165,32 +165,38 @@ export function ManualUpdateNotification() {
             </button>
           </div>
           {isDownloading && (
-            <div
-              className="bg-muted mt-3 h-1.5 overflow-hidden rounded-full"
-              role="progressbar"
-              aria-label={t('update.available.downloading')}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={update.downloadPercent}
-            >
+            <div className="mt-3 space-y-1">
+              <div className="text-muted-foreground flex justify-between text-[11px] font-semibold tabular-nums">
+                <span>{t('update.available.downloading')}</span>
+                <span>{update.downloadPercent ?? 0}%</span>
+              </div>
               <div
-                className="bg-primary h-full rounded-full transition-[width]"
-                style={{ width: `${update.downloadPercent ?? 5}%` }}
-              />
+                className="bg-band border-border h-2 overflow-hidden rounded-full border"
+                role="progressbar"
+                aria-label={t('update.available.downloading')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={update.downloadPercent}
+              >
+                <div
+                  className="bg-primary h-full rounded-full transition-[width]"
+                  style={{ width: `${update.downloadPercent ?? 5}%` }}
+                />
+              </div>
             </div>
           )}
-          <div className="mt-3 flex flex-wrap justify-between gap-2">
-            <Button variant="outline" size="sm" onClick={() => setDetailsTarget(update)}>
+          <div className="mt-3 flex flex-wrap justify-end gap-2">
+            <Button variant="outline" size="xs" onClick={() => setDetailsTarget(update)}>
               {t('update.release-notes.view')}
             </Button>
             {isError && (
-              <Button variant="outline" size="sm" onClick={openManualDownload}>
+              <Button variant="outline" size="xs" onClick={openManualDownload}>
                 {t('update.available.manual-download')}
               </Button>
             )}
             {!isDownloading && (
-              <Button size="sm" disabled={isWorking && !isDownloaded} onClick={runPrimaryAction}>
-                <ActionIcon className="mr-2 h-4 w-4" />
+              <Button size="xs" disabled={isWorking && !isDownloaded} onClick={runPrimaryAction}>
+                <ActionIcon className="h-3.5 w-3.5" />
                 {actionLabel}
               </Button>
             )}

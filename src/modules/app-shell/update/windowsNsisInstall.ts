@@ -15,6 +15,7 @@ export function isWindowsNsisInstall(
 
   return (
     fileExists(path.win32.join(resourcesPath, 'app-update.yml')) &&
-    fileExists(path.win32.join(installRoot, 'Uninstall antigravity-manager.exe'))
+    (fileExists(path.win32.join(installRoot, 'Uninstall ViTAnti.exe')) ||
+      fileExists(path.win32.join(installRoot, 'Uninstall antigravity-manager.exe')))
   );
 }

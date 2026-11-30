@@ -46,15 +46,16 @@ function getClientByKey(
 }
 
 function buildOAuthClientRegistry(): OAuthClientRegistry {
-  const clients: OAuthClientConfig[] = [
-    {
+  const clients: OAuthClientConfig[] = [];
+  if (CLIENT_ID.trim() && CLIENT_SECRET.trim()) {
+    clients.push({
       key: normalizeOAuthClientKey(DEFAULT_OAUTH_CLIENT_KEY),
       label: 'Antigravity Enterprise',
-      client_id: CLIENT_ID,
-      client_secret: CLIENT_SECRET,
+      client_id: CLIENT_ID.trim(),
+      client_secret: CLIENT_SECRET.trim(),
       is_builtin: true,
-    },
-  ];
+    });
+  }
 
   const rawExtraClients = process.env[OAUTH_CLIENTS_ENV];
   if (isString(rawExtraClients) && !isEmpty(rawExtraClients.trim())) {

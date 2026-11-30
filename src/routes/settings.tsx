@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { useQuery } from '@tanstack/react-query';
-import { getPlatform } from '@/modules/app-shell/actions/app';
+import { checkForUpdates, getAppVersion, getPlatform } from '@/modules/app-shell/actions/app';
 import { useTranslation } from 'react-i18next';
 import { DesktopAppearanceSettings } from '@/modules/app-shell/components/DesktopAppearanceSettings';
 import { useAppConfig } from '@/modules/config/hooks/useAppConfig';
@@ -86,6 +86,8 @@ function SettingsPage() {
     null,
   );
   const [antigravityArgsDraft, setAntigravityArgs] = useState<string | null>(null);
+  const [isCheckingUpdates, setIsCheckingUpdates] = useState(false);
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<string | null>(null);
   const [isDetectingAgy, setIsDetectingAgy] = useState(false);
   const [isPatchingAgy, setIsPatchingAgy] = useState(false);
 
@@ -94,6 +96,11 @@ function SettingsPage() {
   const antigravityCliExecutable =
     antigravityCliExecutableDraft ?? config?.antigravity_cli_executable ?? '';
   const antigravityArgs = antigravityArgsDraft ?? (config?.antigravity_args || []).join(' ');
+
+  const { data: appVersion } = useQuery({
+    queryKey: ['app', 'version'],
+    queryFn: getAppVersion,
+  });
 
   const { data: platform } = useQuery({
     queryKey: ['app', 'platform'],
@@ -212,6 +219,44 @@ function SettingsPage() {
     }
   };
 
+  const handleCheckForUpdates = async () => {
+    setIsCheckingUpdates(true);
+    setUpdateCheckStatus(t('update.checking'));
+    try {
+      const result = await checkForUpdates();
+      if (result.status === 'up-to-date') {
+        const msg = t('update.upToDate');
+        setUpdateCheckStatus(msg);
+        toast({ title: msg });
+      } else if (result.status === 'unsupported') {
+        const msg = t('update.unsupported');
+        setUpdateCheckStatus(msg);
+        toast({ title: msg });
+      } else if (result.status === 'available') {
+        const msg = t('update.title');
+        setUpdateCheckStatus(msg);
+      } else if (result.status === 'error') {
+        setUpdateCheckStatus(result.message);
+        toast({
+          title: t('update.checkFailed'),
+          description: result.message,
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : t('common.unknown');
+      setUpdateCheckStatus(msg);
+      toast({
+        error,
+        title: t('update.checkFailed'),
+        description: msg,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsCheckingUpdates(false);
+    }
+  };
+
   if (isLoading || !proxyConfig) {
     return (
       <FeedbackState
@@ -266,6 +311,34 @@ function SettingsPage() {
               <Button onClick={() => retryService()}>{t('settings.service-retry', 'Retry')}</Button>
             </div>
           )}
+
+          {/* Updates Card */}
+          <Card className="shadow-none">
+            <CardHeader className="bg-band rounded-[15px] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2">
+                    <RefreshCw className="text-primary size-4" aria-hidden="true" />
+                    {t('update.title')}
+                  </CardTitle>
+                  <CardDescription>
+                    {t('settings.version')}: v{appVersion || t('common.unknown')}
+                    {updateCheckStatus ? ` — ${updateCheckStatus}` : ''}
+                  </CardDescription>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isCheckingUpdates}
+                  onClick={handleCheckForUpdates}
+                >
+                  <RefreshCw className={`h-4 w-4 ${isCheckingUpdates ? 'animate-spin' : ''}`} />
+                  <span>{isCheckingUpdates ? t('update.checking') : t('update.checkNow')}</span>
+                </Button>
+              </div>
+            </CardHeader>
+          </Card>
 
           <Card className="shadow-none">
             <CardHeader className="bg-band mb-4 rounded-t-[15px] border-b-2 p-4">

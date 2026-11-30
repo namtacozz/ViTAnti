@@ -90,8 +90,9 @@ export function CloudAccountToolbar({
             variant="outline"
             size="icon-xs"
             onClick={onForcePoll}
-            title={t('cloud.checkQuota')}
-            aria-label={t('cloud.checkQuota')}
+            title={isForcePollPending ? t('cloud.checkingQuota') : t('cloud.checkQuota')}
+            aria-label={isForcePollPending ? t('cloud.checkingQuota') : t('cloud.checkQuota')}
+            aria-busy={isForcePollPending}
             disabled={isForcePollPending}
           >
             <RefreshCcw className={`h-3.5 w-3.5 ${isForcePollPending ? 'animate-spin' : ''}`} />
@@ -199,6 +200,21 @@ export function CloudAccountToolbar({
           </div>
         </div>
       </div>
+
+      {isForcePollPending && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-band border-line-soft flex items-center gap-2.5 border-t px-3.5 py-1.5"
+        >
+          <span className="text-muted-foreground shrink-0 text-[11px] font-semibold">
+            {t('cloud.checkingQuota')}
+          </span>
+          <div className="bg-card border-border relative h-2 flex-1 overflow-hidden rounded-full border">
+            <div className="bg-primary h-full w-2/5 animate-pulse rounded-full transition-all duration-300" />
+          </div>
+        </div>
+      )}
     </header>
   );
 }

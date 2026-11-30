@@ -41,7 +41,7 @@ root.render(
         <DesktopAppearanceProvider>
           <App />
         </DesktopAppearanceProvider>
-        <ManualUpdateNotification />
+        {!isTrayPopup && <ManualUpdateNotification />}
         <AppToaster />
       </ThemeProvider>
     </QueryClientProvider>
