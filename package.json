@@ -26,6 +26,7 @@
     "start:otel:off": "node scripts/run-with-otel.mjs off -- pnpm start",
     "package": "electron-forge package",
     "make": "electron-forge make",
+    "make:nsis": "node scripts/build/make-nsis.mjs x64",
     "updater:serve-feed": "node scripts/serve-local-update-feed.mjs",
     "audit:size:win32:x64": "node scripts/audit-windows-x64-size.mjs",
     "publish": "electron-forge publish",

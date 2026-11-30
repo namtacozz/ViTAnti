@@ -23,9 +23,10 @@
 
 ## Download & Run (Windows)
 
-1. Go to the [**Releases**](https://github.com/namtacozz/ViTAnti/releases) page and download **`ViTAnti-win32-x64.zip`**.
-2. Extract the archive to any folder (keep `vitanti.exe` together with `resources/` and the `.dll` files).
-3. Double-click **`vitanti.exe`** to launch.
+Go to the [**Releases**](https://github.com/namtacozz/ViTAnti/releases) page and choose either:
+
+- **Installer (Recommended):** Download **`ViTAnti-Setup-0.34.0-win32-x64.exe`**, run the setup wizard, choose your installation folder, and launch from the Desktop or Start Menu shortcut.
+- **Portable:** Download **`ViTAnti-win32-x64.zip`**, extract it to any folder (keeping `vitanti.exe` together with `resources/` and the `.dll` files), and double-click **`vitanti.exe`**.
 
 ---
 
@@ -45,6 +46,9 @@ pnpm run type-check
 
 # Package portable Windows executable (output: out/ViTAnti-win32-x64/vitanti.exe)
 pnpm run package
+
+# Build Windows NSIS installer (output: out/make/nsis/x64/ViTAnti-Setup-0.34.0-win32-x64.exe)
+pnpm run make:nsis
 ```
 
 ---
