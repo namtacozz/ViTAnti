@@ -1925,6 +1925,7 @@ const en = {
       },
     },
     card: {
+      inUse: 'In-Use',
       'client-app': 'App',
       'client-ide': 'IDE',
       'client-cli': 'CLI',

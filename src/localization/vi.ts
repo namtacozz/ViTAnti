@@ -1149,6 +1149,7 @@ const vi = {
       verify: 'Xác thực và thêm',
     },
     card: {
+      inUse: 'In-Use',
       'client-app': 'App',
       'client-ide': 'IDE',
       'client-cli': 'CLI',

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { getCurrentAccountInfo } from '@/modules/account/public';
 import { CloudAccountRepo } from '@/modules/cloud-account/persistence/cloudHandler';
 import { CloudAccountSettingsStore } from '@/modules/cloud-account/persistence/cloud-account-settings-store';
@@ -19,6 +20,7 @@ import { ConfigManager } from '@/modules/config/ipc/manager';
 import { logger } from '@/shared/logging/logger';
 import {
   getAntigravityExecutablePath,
+  getAppDataDir,
   refreshAntigravityProcessCache,
 } from '@/shared/platform/paths';
 
@@ -44,11 +46,35 @@ function normalizeAccountEmail(email: string | undefined): string {
   return (email ?? '').trim().toLowerCase();
 }
 
+function readAntigravityAppStorageEmail(): string {
+  try {
+    const appStoragePath = path.join(getAppDataDir('classic'), 'app_storage.json');
+    if (!fs.existsSync(appStoragePath)) {
+      return '';
+    }
+    const raw = fs.readFileSync(appStoragePath, 'utf8');
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const username = parsed['agy.onboarding.lastLoginUsername'];
+    return typeof username === 'string' ? normalizeAccountEmail(username) : '';
+  } catch {
+    return '';
+  }
+}
+
 async function resolveActiveAgyAccountId(
   accounts: CloudAccount[],
   deps: CloudAccountListDependencies,
   desktopUsesKeyring: Record<ListTarget, boolean>,
 ): Promise<string> {
+  const appStorageEmail = readAntigravityAppStorageEmail();
+  if (appStorageEmail) {
+    const emailMatches = accounts.filter(
+      (account) => normalizeAccountEmail(account.email) === appStorageEmail,
+    );
+    if (emailMatches.length === 1) {
+      return emailMatches[0].id;
+    }
+  }
   const fileToken = await deps.readAgyAccountToken().catch((error: unknown) => {
     deps.warn(
       'Failed to read the agy session file during listing',
@@ -140,23 +166,31 @@ export function createCloudAccountListService(deps: CloudAccountListDependencies
       }
       const activeIdeAccountId =
         ideUsesCredentialStore || !ideEmail ? deps.getActiveAccountId('ide') : '';
-      const activeAgyAccountId = await resolveActiveAgyAccountId(accounts, deps, {
-        classic: classicUsesCredentialStore,
-        ide: ideUsesCredentialStore,
-      });
+      const appStorageEmail = readAntigravityAppStorageEmail();
+      const matchedAppStorageAccount = appStorageEmail
+        ? accounts.find((account) => normalizeAccountEmail(account.email) === appStorageEmail)
+        : undefined;
+      const activeAgyAccountId = matchedAppStorageAccount
+        ? matchedAppStorageAccount.id
+        : await resolveActiveAgyAccountId(accounts, deps, {
+            classic: classicUsesCredentialStore,
+            ide: ideUsesCredentialStore,
+          });
 
       return accounts.map((account) => {
         const accountEmail = normalizeAccountEmail(account.email);
-        const isClassicActive =
-          classicUsesCredentialStore && activeClassicAccountId
+        const isAgyActive = activeAgyAccountId === account.id;
+        const isClassicActive = matchedAppStorageAccount
+          ? isAgyActive
+          : classicUsesCredentialStore && activeClassicAccountId
             ? activeClassicAccountId === account.id
             : classicEmail === accountEmail;
-        const isIdeActive =
-          ideUsesCredentialStore && activeIdeAccountId
+        const isIdeActive = matchedAppStorageAccount
+          ? false
+          : ideUsesCredentialStore && activeIdeAccountId
             ? activeIdeAccountId === account.id
             : ideEmail === accountEmail ||
               (!!activeIdeAccountId && activeIdeAccountId === account.id);
-        const isAgyActive = activeAgyAccountId === account.id;
         return projectCloudAccountView({
           ...account,
           is_active: isClassicActive || isIdeActive || isAgyActive,

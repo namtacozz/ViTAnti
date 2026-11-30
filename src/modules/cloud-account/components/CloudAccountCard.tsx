@@ -32,6 +32,7 @@ import {
   EyeOff,
   TriangleAlert,
   ExternalLink,
+  CheckCircle2,
 } from 'lucide-react';
 import { formatAccountLastUsed } from '@/modules/cloud-account/utils/format-last-used';
 import { Badge } from '@/components/ui/badge';
@@ -615,6 +616,9 @@ export function CloudAccountCard({
   };
 
   const hasRecommendation = Boolean(recommendations && recommendations.length > 0);
+  const isInUse = Boolean(
+    account.is_active_agy || account.is_active_classic || account.is_active_ide || account.is_active,
+  );
 
   return (
     <Card
@@ -695,9 +699,20 @@ export function CloudAccountCard({
         </div>
       </div>
 
-      {recommendations && recommendations.length > 0 && (
-        <div className="mt-2">
-          <ManualRecommendationBadge recommendation={recommendations[0]} />
+      {(hasRecommendation || isInUse) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {isInUse && (
+            <Badge
+              variant="secondary"
+              className="border-border bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-[11px] font-extrabold"
+            >
+              <CheckCircle2 className="h-3 w-3" />
+              <span>{t('cloud.card.inUse')}</span>
+            </Badge>
+          )}
+          {hasRecommendation && recommendations && (
+            <ManualRecommendationBadge recommendation={recommendations[0]} />
+          )}
         </div>
       )}
 
@@ -848,6 +863,9 @@ export function CompactCloudAccountCard({
   };
 
   const hasRecommendation = Boolean(recommendations && recommendations.length > 0);
+  const isInUse = Boolean(
+    account.is_active_agy || account.is_active_classic || account.is_active_ide || account.is_active,
+  );
 
   return (
     <div
