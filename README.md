@@ -25,7 +25,7 @@
 
 Go to the [**Releases**](https://github.com/namtacozz/ViTAnti/releases) page and choose either:
 
-- **Installer (Recommended):** Download **`ViTAnti-Setup-0.35.0-win32-x64.exe`**, run the setup wizard, choose your installation folder, and launch from the Desktop or Start Menu shortcut.
+- **Installer (Recommended):** Download **`ViTAnti-Setup-0.35.1-win32-x64.exe`**, run the setup wizard, choose your installation folder, and launch from the Desktop or Start Menu shortcut.
 - **Portable:** Download **`ViTAnti-win32-x64.zip`**, extract it to any folder (keeping `vitanti.exe` together with `resources/` and the `.dll` files), and double-click **`vitanti.exe`**.
 
 ### Verify Release Integrity
@@ -34,10 +34,10 @@ Every official release is built by GitHub Actions with `SHA256SUMS.txt` and cryp
 
 ```powershell
 # 1. Check SHA-256 hash against SHA256SUMS.txt
-Get-FileHash .\ViTAnti-Setup-0.35.0-win32-x64.exe -Algorithm SHA256
+Get-FileHash .\ViTAnti-Setup-0.35.1-win32-x64.exe -Algorithm SHA256
 
 # 2. Verify build provenance with GitHub CLI
-gh attestation verify .\ViTAnti-Setup-0.35.0-win32-x64.exe -R namtacozz/ViTAnti
+gh attestation verify .\ViTAnti-Setup-0.35.1-win32-x64.exe -R namtacozz/ViTAnti
 ```
 
 See [SECURITY.md](./SECURITY.md) for full details on local data access and privacy.
@@ -61,7 +61,7 @@ pnpm run type-check
 # Package portable Windows executable (output: out/ViTAnti-win32-x64/vitanti.exe)
 pnpm run package
 
-# Build Windows NSIS installer (output: out/make/nsis/x64/ViTAnti-Setup-0.35.0-win32-x64.exe)
+# Build Windows NSIS installer (output: out/make/nsis/x64/ViTAnti-Setup-0.35.1-win32-x64.exe)
 pnpm run make:nsis
 ```
 

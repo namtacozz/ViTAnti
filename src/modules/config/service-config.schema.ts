@@ -241,7 +241,7 @@ export const DesktopPreferencesSchema = AppConfigSchema.omit({
       .refine((value) => Object.keys(value).length <= 1024),
     account_tier_filter: z.array(z.string().max(128)).max(128),
   })
-  .strict();
+  .strip();
 export type DesktopPreferences = z.infer<typeof DesktopPreferencesSchema>;
 export const DesktopPreferencesUpdateSchema = DesktopPreferencesSchema.extend({
   zoom_percent: DesktopZoomSchema,
