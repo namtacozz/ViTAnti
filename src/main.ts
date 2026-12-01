@@ -14,8 +14,6 @@ import { ipcContext } from '@/ipc/context';
 import { desktopRpcAdmission } from '@/ipc/admission';
 import { IPC_CHANNELS } from './shared/constants';
 import { logger } from './shared/logging/logger';
-import { shutdownDiagnosticStores } from '@/modules/proxy-gateway/diagnostics/shutdown';
-import { ipcAuditRecorder } from '@/modules/proxy-gateway/audit/ipc-audit-recorder';
 import { AppError } from '@/shared/errors/appError';
 import { applyStartupGpuSwitches } from '@/modules/app-shell/utils/startupGpuSwitches';
 import { initializeDesktopAccountSecurity } from '@/modules/app-shell/services/account-security-startup';
@@ -35,16 +33,6 @@ import { createDesktopShutdownCoordinator } from '@/modules/app-shell/services/d
 import { ProfileLease, ProfileOwnershipError } from '@/core/ownership/profile-lease';
 import { initDatabase } from '@/modules/account/public';
 import { CloudMonitorService } from '@/modules/cloud-account/services/CloudMonitorService';
-import { configureImageQuotaRefresh } from '@/server/gateway/modules/openai/image-quota-refresh';
-import { auditFileOwner } from '@/modules/proxy-gateway/audit/audit-file-owner.service';
-import { auditOwner } from '@/modules/proxy-gateway/audit/audit-owner.service';
-import { auditCurlOwner } from '@/modules/proxy-gateway/traffic-monitor/audit-curl-owner.service';
-import { thoughtOwner } from '@/modules/proxy-gateway/thought-store/thought-owner.service';
-import { openCodeOwner } from '@/modules/proxy-gateway/opencode-sync/opencode-owner.service';
-import { agentToolsOwner } from '@/modules/proxy-gateway/agent-tools/agent-tools.owner';
-import { clientConfigOwner } from '@/modules/proxy-gateway/agent-tools/client-config-owner.service';
-import { connectionProfilesOwner } from '@/modules/proxy-gateway/connection-profiles/connection-profiles.owner';
-import { dshOwner } from '@/modules/proxy-gateway/dsh-sync/dsh-owner.service';
 import { localAccountOwner } from '@/modules/account/services/local-account-owner.service';
 import { loadDesktopPreferences } from '@/modules/config/ipc/handlers';
 import { installDesktopMenu } from '@/modules/app-shell/ipc/desktop-menu';
@@ -59,17 +47,9 @@ import {
   drainAccountOwnerPresentation,
 } from '@/modules/cloud-account/ipc/cloud-account-adapter';
 import { drainDesktopCloudAccountSwitches } from '@/modules/cloud-account/ipc/cloud-account-switch-desktop';
-import { createWeeklyWarmupExecutor } from '@/modules/proxy-gateway/weekly-warmup-executor';
-import { subscribeSelectedAuditEvents } from '@/modules/proxy-gateway/ipc/audit-presentation';
-import {
-  exportSelectedAuditBody,
-  exportSelectedAuditHar,
-  exportSelectedAuditSession,
-} from '@/modules/proxy-gateway/ipc/audit-file-desktop';
 
 // Static Imports to fix Bundle Resolution Errors
 import { disableWindowsPowerThrottling } from '@/shared/platform/windowsPowerThrottling';
-import { stopNestServer } from './server/main';
 import {
   initTray,
   setTrayLanguage,
@@ -85,7 +65,6 @@ import {
 } from '@/modules/app-shell/utils/windowActivation';
 import { rpcHandler } from './ipc/handler';
 import { ConfigManager, ConfigLoadError } from '@/modules/config/ipc/manager';
-import { gatewayLifecycleService } from '@/modules/proxy-gateway/services/gateway-lifecycle.service';
 import { AppConfig } from '@/modules/config/types';
 import { isAutoStartLaunch, syncAutoStart } from '@/modules/antigravity-runtime/utils/autoStart';
 import { safeStringifyPacket } from './shared/security/sensitiveDataMasking';
@@ -117,12 +96,11 @@ import { isTrustedExternalUrl } from '@/modules/app-shell/utils/externalUrlPolic
 // Importing the logger module itself must stay free of filesystem side effects.
 logger.enableFileLogging();
 errorProcessOwner.register('app');
-configureImageQuotaRefresh(() => getCloudAccountAdapter().forcePoll());
 
 const packetLogPath = path.join(app.getPath('userData'), 'orpc_packets.log');
 
 function logPacket(data: unknown) {
-  if (process.env.DEBUG_ORPC_PACKETS !== 'true') {
+  if (app.isPackaged || process.env.DEBUG_ORPC_PACKETS !== 'true') {
     return;
   }
 
@@ -319,60 +297,6 @@ ipcMain.handle(IPC_CHANNELS.OPEN_EXTERNAL_URL, async (_event, url: unknown) => {
   await shell.openExternal(url);
 });
 
-ipcMain.handle(
-  IPC_CHANNELS.SAVE_TRAFFIC_AUDIT_BODY,
-  async (_event, bodyId: string, suggestedName: string) => {
-    return exportSelectedAuditBody(bodyId, suggestedName, async (safeName) => {
-      const options = {
-        defaultPath: safeName,
-        filters: [
-          { name: 'JSON or text', extensions: ['json', 'txt', 'log'] },
-          { name: 'All files', extensions: ['*'] },
-        ],
-        title: 'Save traffic audit body',
-      };
-      const result = globalMainWindow
-        ? await dialog.showSaveDialog(globalMainWindow, options)
-        : await dialog.showSaveDialog(options);
-      return result.canceled ? null : (result.filePath ?? null);
-    });
-  },
-);
-
-ipcMain.handle(
-  IPC_CHANNELS.SAVE_TRAFFIC_AUDIT_SESSION,
-  async (_event, sessionId: string, suggestedName: string) => {
-    return exportSelectedAuditSession(sessionId, suggestedName, async (safeName) => {
-      const options = {
-        defaultPath: safeName,
-        title: 'Save traffic audit session',
-        filters: [{ name: 'NDJSON', extensions: ['ndjson'] }],
-      };
-      const result = globalMainWindow
-        ? await dialog.showSaveDialog(globalMainWindow, options)
-        : await dialog.showSaveDialog(options);
-      return result.canceled ? null : (result.filePath ?? null);
-    });
-  },
-);
-
-ipcMain.handle(
-  IPC_CHANNELS.SAVE_TRAFFIC_AUDIT_HAR,
-  async (_event, requestId: string, suggestedName: string) => {
-    return exportSelectedAuditHar(requestId, suggestedName, async (safeName) => {
-      const options = {
-        defaultPath: safeName,
-        title: 'Save traffic HAR',
-        filters: [{ name: 'HTTP Archive', extensions: ['har'] }],
-      };
-      const result = globalMainWindow
-        ? await dialog.showSaveDialog(globalMainWindow, options)
-        : await dialog.showSaveDialog(options);
-      return result.canceled ? null : (result.filePath ?? null);
-    });
-  },
-);
-
 ipcMain.handle(IPC_CHANNELS.GET_OBSERVABILITY_CONFIG, () => {
   return getQuickObservabilityConfig(
     (message, error) => {
@@ -497,12 +421,6 @@ function createWindow({ startHidden }: { startHidden: boolean }) {
 
   logger.info('createWindow: setting main window in ipcContext');
   ipcContext.setMainWindow(mainWindow);
-  const unsubscribeTrafficAudit = subscribeSelectedAuditEvents((event) => {
-    if (!mainWindow.isDestroyed()) {
-      mainWindow.webContents.send(IPC_CHANNELS.TRAFFIC_AUDIT_EVENT, event);
-    }
-  });
-  auditPresentationStops.add(unsubscribeTrafficAudit);
   logger.info('createWindow: setMainWindow done');
 
   if (inDevelopment && MAIN_WINDOW_VITE_DEV_SERVER_URL) {
@@ -550,8 +468,6 @@ function createWindow({ startHidden }: { startHidden: boolean }) {
   });
 
   mainWindow.on('closed', () => {
-    unsubscribeTrafficAudit();
-    auditPresentationStops.delete(unsubscribeTrafficAudit);
     logger.info('Window closed event triggered');
     globalMainWindow = null;
     setTrayMainWindow(null);
@@ -617,37 +533,15 @@ const desktopShutdown = createDesktopShutdownCoordinator({
     await desktopRpcAdmission.drain();
     desktopPreferencesStore.closeAdmission();
     await desktopPreferencesStore.drain();
-    ipcAuditRecorder.closeAdmission();
-    await ipcAuditRecorder.drain();
     await drainAccountOwnerPresentation();
     if (ownerMode === 'standalone-core') {
       return;
     }
-    auditFileOwner.closeAdmission();
-    auditOwner.closeAdmission();
-    thoughtOwner.closeAdmission();
     errorDiagnosticOwner.closeAdmission();
-    auditCurlOwner.closeAdmission();
-    openCodeOwner.closeAdmission();
-    agentToolsOwner.closeAdmission();
-    clientConfigOwner.closeAdmission();
-    connectionProfilesOwner.closeAdmission();
-    dshOwner.closeAdmission();
     localAccountOwner.closeAdmission();
     cloudAccountAlertPolicy.closeAdmission();
     localAccountImportCoordinator.closeAdmission();
-    await auditFileOwner.drain();
-    await auditOwner.drain();
-    await thoughtOwner.drain();
     await errorDiagnosticOwner.drain();
-    await auditCurlOwner.drain();
-    await openCodeOwner.drain();
-    await agentToolsOwner.drain();
-    await clientConfigOwner.drain();
-    await connectionProfilesOwner.drain();
-    await dshOwner.drain();
-    gatewayLifecycleService.closeAdmission();
-    await gatewayLifecycleService.drain();
     serviceConfigService.closeAdmission();
     await localAccountOwner.drain();
     await serviceConfigService.drain();
@@ -665,15 +559,6 @@ const desktopShutdown = createDesktopShutdownCoordinator({
     await getCloudAccountAdapter().stopLogin();
   },
   stopGateway: async () => {
-    if (ownerMode === 'standalone-core') {
-      await desktopOwner?.close();
-      return;
-    }
-    const stopped = await stopNestServer();
-    await shutdownDiagnosticStores();
-    if (!stopped) {
-      throw new Error('Gateway did not stop during desktop shutdown');
-    }
     await desktopOwner?.close();
   },
   cleanupTimeoutMs: () => (ownerMode === 'standalone-core' ? 30_000 : 3000),
@@ -922,7 +807,6 @@ app
       if (isDesktopEmbeddedCloudAccountOwner()) {
         configureDesktopCloudMonitorEffects();
         CloudMonitorService.openAdmission();
-        CloudMonitorService.configureWeeklyWarmupExecutor(createWeeklyWarmupExecutor());
       }
 
       // API Proxy auto-start disabled: app focuses on account storage and switching.
@@ -992,9 +876,6 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();
     return;
-  }
-  if (ownerMode === 'desktop-embedded') {
-    stopNestServer();
   }
   // Keep app running for tray
 });

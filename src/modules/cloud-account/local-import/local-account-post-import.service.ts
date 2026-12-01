@@ -44,10 +44,7 @@ function createDefaultDependencies(): LocalAccountPostImportDependencies {
         await import('../services/cloud-account-weekly-warmup-runner');
       cloudAccountWeeklyWarmupRunner.schedule([account]);
     },
-    reloadAccountCache: async () => {
-      const { reloadNestServerAccountLeaseCache } = await import('@/server/main');
-      return (await reloadNestServerAccountLeaseCache()) ? 'reloaded' : 'skipped';
-    },
+    reloadAccountCache: async () => 'skipped',
     createTaskId: randomUUID,
     now: Date.now,
     defer: (task) => {

@@ -5,10 +5,6 @@ import {
   type DesktopZoomCommand,
 } from './modules/app-shell/desktop-appearance';
 import type { RendererPerformanceSnapshot } from './modules/app-shell/performance-recorder/types';
-import {
-  TrafficAuditEventSchema,
-  type TrafficAuditEvent,
-} from './modules/proxy-gateway/audit/traffic-audit.types';
 import { IPC_CHANNELS } from './shared/constants';
 
 window.addEventListener('message', (event) => {
@@ -44,17 +40,6 @@ const electronBridge = {
     ipcRenderer.send(IPC_CHANNELS.MANUAL_UPDATE_RENDERER_READY);
     return () => ipcRenderer.off(IPC_CHANNELS.MANUAL_UPDATE_AVAILABLE, handler);
   },
-  onTrafficAuditEvent: (callback: (event: TrafficAuditEvent) => void) => {
-    const handler = (_event: IpcRendererEvent, payload: unknown) => {
-      // Zod can initialize before the page applies its CSP; event parsing must never compile code.
-      const parsed = TrafficAuditEventSchema.safeParse(payload, { jitless: true });
-      if (parsed.success) {
-        callback(parsed.data);
-      }
-    };
-    ipcRenderer.on(IPC_CHANNELS.TRAFFIC_AUDIT_EVENT, handler);
-    return () => ipcRenderer.off(IPC_CHANNELS.TRAFFIC_AUDIT_EVENT, handler);
-  },
   checkForUpdates: () => {
     return ipcRenderer.invoke(IPC_CHANNELS.CHECK_FOR_UPDATES);
   },
@@ -69,15 +54,6 @@ const electronBridge = {
   },
   openExternalUrl: (url: string) => {
     return ipcRenderer.invoke(IPC_CHANNELS.OPEN_EXTERNAL_URL, url);
-  },
-  saveTrafficAuditBody: (bodyId: string, suggestedName: string) => {
-    return ipcRenderer.invoke(IPC_CHANNELS.SAVE_TRAFFIC_AUDIT_BODY, bodyId, suggestedName);
-  },
-  saveTrafficAuditHar: (requestId: string, suggestedName: string) => {
-    return ipcRenderer.invoke(IPC_CHANNELS.SAVE_TRAFFIC_AUDIT_HAR, requestId, suggestedName);
-  },
-  saveTrafficAuditSession: (sessionId: string, suggestedName: string) => {
-    return ipcRenderer.invoke(IPC_CHANNELS.SAVE_TRAFFIC_AUDIT_SESSION, sessionId, suggestedName);
   },
   ...(import.meta.env.ANTIGRAVITY_ENABLE_PERFORMANCE_RECORDER === '1'
     ? {

@@ -12,7 +12,7 @@ import {
   FALLBACK_VERSION,
   resolveHubClientVersion,
   resolveLocalInstalledVersion,
-} from '@/server/gateway/common/utils/request-user-agent';
+} from '@/shared/http/request-user-agent';
 import { isNumber, isString } from 'lodash-es';
 import { logger } from '@/shared/logging/logger';
 import {

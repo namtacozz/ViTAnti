@@ -59,11 +59,9 @@ export class CloudAccountRefreshService {
         );
       }
 
-      const { reloadNestServerAccountLeaseCache } = await import('@/server/main');
       if (guard) {
         guard(await CloudAccountHealthService.getAccount(accountId));
       }
-      await reloadNestServerAccountLeaseCache();
     });
   }
 

@@ -16,7 +16,6 @@ import {
 } from './CloudAccountRefreshService';
 import { clearValidationHealthAfterSuccessfulProbe } from './CloudAccountHealthService';
 import { persistServiceDisabledFromQuotaFailure } from './cloud-account-quota-refresh.service';
-import { proxyModelAvailabilityStore } from '@/server/gateway/shared/services/model-availability.service';
 import { AutoSwitchService } from './AutoSwitchService';
 import { logger } from '@/shared/logging/logger';
 import { classifyAccountStatusFromError } from '@/modules/cloud-account/utils/account-status';
@@ -24,7 +23,7 @@ import type { CloudAccount } from '@/modules/cloud-account/types';
 import { AntigravityAppTargetSchema } from '@/shared/platform/antigravityAppTarget';
 import type { AntigravityAppTarget } from '@/shared/platform/antigravityAppTarget';
 import { getAntigravityStoragePaths } from '@/shared/platform/paths';
-import { detectAgyCliExecutablePath } from '@/modules/antigravity-runtime/binary-patch/agyCliPathDetection';
+import { detectAgyCliExecutablePath } from '@/modules/antigravity-runtime/utils/agyCliPathDetection';
 import { ConfigManager } from '@/modules/config/ipc/manager';
 import { WeeklyWarmupService } from './WeeklyWarmupService';
 import type { WeeklyWarmupExecutor } from './weekly-warmup-contract';
@@ -443,10 +442,6 @@ export class CloudMonitorService {
           await CloudAccountRepo.setAccountStatus(account.id, 'active', null, writeback.guard);
           await clearValidationHealthAfterSuccessfulProbe(account, writeback.guard);
           await writeback.assertCurrent();
-          proxyModelAvailabilityStore.clearCapabilityFailures(
-            account.id,
-            Object.keys(quota.models),
-          );
           account.status = 'active';
           account.status_reason = undefined;
           refreshedAccounts.push(account);

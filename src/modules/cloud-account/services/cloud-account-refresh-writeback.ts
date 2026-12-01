@@ -44,7 +44,6 @@ export class CloudAccountRefreshWriteback {
   }
 
   async updateToken(token: CloudTokenData): Promise<void> {
-    const { replaceNestServerAccountLeaseToken } = await import('@/server/main');
     if (
       !(await CloudAccountRepo.compareAndUpdateToken(
         this.account.id,
@@ -61,7 +60,6 @@ export class CloudAccountRefreshWriteback {
     this.accessToken = token.access_token;
     CloudAccountRepo.assertCurrentAccount(this.account.id, (stored) => {
       this.assertAccount(stored);
-      replaceNestServerAccountLeaseToken(stored);
     });
   }
 

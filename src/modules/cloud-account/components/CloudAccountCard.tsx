@@ -82,10 +82,9 @@ import {
   isClaudeOrGptQuotaGroup,
 } from '@/modules/cloud-account/utils/minimal-mode-preference';
 
+import type { ModelAvailabilityEntry } from '@/modules/cloud-account/hooks/useAccountModelAvailability';
 type ModelQuotaEntry = [string, CloudQuotaModelInfo];
-type LiveModelAvailability = Awaited<
-  ReturnType<typeof ipc.client.gateway.modelAvailability>
->[number];
+type LiveModelAvailability = ModelAvailabilityEntry;
 
 const GEMINI_LEGACY_MODEL_PATTERN = /gemini-[12](\.|$|-)/i;
 const GEMINI_PRO_COMBINED_MODEL_ID = 'gemini-3.1-pro-low/high';

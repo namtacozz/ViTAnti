@@ -22,7 +22,7 @@ import {
   isMasterKeyUnavailableError,
 } from '@/shared/utils/errorMessages';
 
-const GITHUB_REPOSITORY_URL = 'https://github.com/Draculabo/AntigravityManager';
+import { REPOSITORY_URL as GITHUB_REPOSITORY_URL } from '@/shared/constants/repository';
 
 interface CloudAccountLoadErrorProps {
   error?: unknown;

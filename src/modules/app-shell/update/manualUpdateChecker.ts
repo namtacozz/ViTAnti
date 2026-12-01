@@ -19,6 +19,7 @@ import {
 } from './types';
 import { createAxiosHttpClient } from '@/shared/http/axios-json-client';
 import { getAppSetting, setAppSetting } from '@/shared/persistence/appSettingsStore';
+import { REPOSITORY_RELEASE_TAG_URL_PREFIX } from '@/shared/constants/repository';
 import { logger } from '@/shared/logging/logger';
 
 const LATEST_RELEASE_API_URL =
@@ -160,7 +161,7 @@ export async function checkManualUpdate(currentVersion: string): Promise<ManualU
         version: MANUAL_UPDATE_MOCK_VERSION,
         tagName: `v${MANUAL_UPDATE_MOCK_VERSION}`,
         releaseName: 'Mock Release',
-        releaseUrl: `https://github.com/Draculabo/AntigravityManager/releases/tag/v${MANUAL_UPDATE_MOCK_VERSION}`,
+        releaseUrl: `${REPOSITORY_RELEASE_TAG_URL_PREFIX}v${MANUAL_UPDATE_MOCK_VERSION}`,
         platform,
       },
     };

@@ -17,7 +17,7 @@
 - **Active Account Low-Quota Popup (`< 5%`)**: Optional toolbar toggle that watches the active account and pins a cozy bottom-right popup with the next recommended account when remaining 5h quota drops below 5% (stays visible until clicked).
 - **Cozy System Tray Menu**: Frameless rounded window (`740×540` compact default, expandable to fullscreen) with quick minimize to taskbar, hide-to-tray (`X`), and a cozy tray popup showing the active account's Gemini quota plus one-click Open, Refresh, and Quit actions.
 - **Bilingual & Theme Support**: English and Vietnamese UI, with Light (*Milk Cream*) and Dark (*Cocoa Night*) modes.
-- **Portable Windows Build**: Runs directly via `vitanti.exe` without an installer.
+- **Zero Telemetry & Local-First**: No Sentry, no Clarity, no OpenTelemetry, no binary patching, and no API proxy gateway. OAuth tokens are encrypted locally via OS Keyring / Electron `safeStorage`.
 
 ---
 
@@ -25,8 +25,22 @@
 
 Go to the [**Releases**](https://github.com/namtacozz/ViTAnti/releases) page and choose either:
 
-- **Installer (Recommended):** Download **`ViTAnti-Setup-0.34.0-win32-x64.exe`**, run the setup wizard, choose your installation folder, and launch from the Desktop or Start Menu shortcut.
+- **Installer (Recommended):** Download **`ViTAnti-Setup-0.35.0-win32-x64.exe`**, run the setup wizard, choose your installation folder, and launch from the Desktop or Start Menu shortcut.
 - **Portable:** Download **`ViTAnti-win32-x64.zip`**, extract it to any folder (keeping `vitanti.exe` together with `resources/` and the `.dll` files), and double-click **`vitanti.exe`**.
+
+### Verify Release Integrity
+
+Every official release is built by GitHub Actions with `SHA256SUMS.txt` and cryptographic build provenance:
+
+```powershell
+# 1. Check SHA-256 hash against SHA256SUMS.txt
+Get-FileHash .\ViTAnti-Setup-0.35.0-win32-x64.exe -Algorithm SHA256
+
+# 2. Verify build provenance with GitHub CLI
+gh attestation verify .\ViTAnti-Setup-0.35.0-win32-x64.exe -R namtacozz/ViTAnti
+```
+
+See [SECURITY.md](./SECURITY.md) for full details on local data access and privacy.
 
 ---
 
@@ -47,7 +61,7 @@ pnpm run type-check
 # Package portable Windows executable (output: out/ViTAnti-win32-x64/vitanti.exe)
 pnpm run package
 
-# Build Windows NSIS installer (output: out/make/nsis/x64/ViTAnti-Setup-0.34.0-win32-x64.exe)
+# Build Windows NSIS installer (output: out/make/nsis/x64/ViTAnti-Setup-0.35.0-win32-x64.exe)
 pnpm run make:nsis
 ```
 

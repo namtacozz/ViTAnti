@@ -2,28 +2,15 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { ServiceConfigErrorCodeSchema } from '@/modules/config/service-config.schema';
 import { LocalAccountFailureDataSchema } from '@/modules/account/services/local-account.schema';
-import { OpenCodeOwnerErrorCodeSchema } from '@/modules/proxy-gateway/opencode-sync/opencode-owner.schema';
 
-type OwnerScope =
-  | 'configuration'
-  | 'local-account'
-  | 'opencode'
-  | 'audit'
-  | 'thought'
-  | 'credential-import'
-  | 'audit-curl';
+type OwnerScope = 'configuration' | 'local-account' | 'credential-import';
 const pathSchema = z.array(z.string());
 const configError = z.strictObject({ configCode: ServiceConfigErrorCodeSchema });
 const localError = LocalAccountFailureDataSchema;
-const openCodeError = z.strictObject({ openCodeCode: OpenCodeOwnerErrorCodeSchema });
 type OwnerCategory =
   | z.infer<typeof configError>
   | z.infer<typeof localError>
-  | z.infer<typeof openCodeError>
-  | { auditCode: 'invalid-input' | 'operation-failed' }
-  | { thoughtCode: 'invalid-input' | 'operation-failed' }
-  | { credentialImportCode: 'invalid-input' | 'operation-failed' }
-  | { auditCurlCode: 'invalid-input' | 'operation-failed' };
+  | { credentialImportCode: 'invalid-input' | 'operation-failed' };
 export type OwnerOperationErrorData = OwnerCategory & {
   backendCode: 'BAD_REQUEST' | 'SERVICE_UNAVAILABLE';
   backendStatus: 400 | 503;
@@ -44,14 +31,6 @@ function getOwnerErrorMessage(scope: OwnerScope, invalid: boolean): string {
       return 'Unable to complete this account action right now. Please try again.';
     case 'credential-import':
       return 'Unable to import this account right now. Please try again.';
-    case 'audit':
-      return 'Request history is unavailable right now. Please try again.';
-    case 'thought':
-      return 'AI reasoning history is unavailable right now. Please try again.';
-    case 'audit-curl':
-      return 'Unable to copy this request right now. Please try again.';
-    case 'opencode':
-      return 'OpenCode settings are unavailable right now. Please try again.';
   }
 }
 
@@ -68,60 +47,11 @@ function resolveScope(requestPath: string): OwnerScope | null {
   if (path[0] === 'cloud' && path[1] === 'credentialImport' && path[2] === 'importToken') {
     return 'credential-import';
   }
-  if (path[0] === 'gateway' && path[1] === 'auditCopyCurl') {
-    return 'audit-curl';
-  }
-  if (
-    path[0] === 'gateway' &&
-    [
-      'thoughtSessions',
-      'thoughtRecords',
-      'thoughtRecord',
-      'thoughtStats',
-      'thoughtDelete',
-      'thoughtClear',
-      'thoughtRepair',
-    ].includes(path[1])
-  ) {
-    return 'thought';
-  }
-  if (
-    path[0] === 'gateway' &&
-    [
-      'auditList',
-      'auditFilterOptions',
-      'auditUsageRange',
-      'auditUsageOverview',
-      'auditDetail',
-      'auditBodyPage',
-      'auditBodySearch',
-      'auditStats',
-      'auditDelete',
-      'auditClear',
-      'auditRepair',
-      'auditResetDropStats',
-    ].includes(path[1])
-  ) {
-    return 'audit';
-  }
   if (
     (path[0] === 'account' && path[1] !== 'openIdentityStorageFolder') ||
     (path[0] === 'database' && path[1] === 'getCurrentAccountInfo')
   ) {
     return 'local-account';
-  }
-  if (
-    path[0] === 'gateway' &&
-    [
-      'openCodeStatus',
-      'syncOpenCode',
-      'readOpenCodeConfig',
-      'restoreOpenCode',
-      'clearOpenCode',
-      'revokeOpenCodeKey',
-    ].includes(path[1])
-  ) {
-    return 'opencode';
   }
   return null;
 }
@@ -162,23 +92,8 @@ export function projectOwnerOperationError(
         ? { diagnostic: parsed.data.diagnostic }
         : {}),
     };
-  } else if (scope === 'audit') {
-    category = { auditCode: invalid ? 'invalid-input' : 'operation-failed' };
-  } else if (scope === 'thought') {
-    category = { thoughtCode: invalid ? 'invalid-input' : 'operation-failed' };
-  } else if (scope === 'credential-import') {
-    category = { credentialImportCode: invalid ? 'invalid-input' : 'operation-failed' };
-  } else if (scope === 'audit-curl') {
-    category = { auditCurlCode: invalid ? 'invalid-input' : 'operation-failed' };
   } else {
-    const parsed = openCodeError.safeParse(data);
-    category = {
-      openCodeCode: invalid
-        ? 'invalid-input'
-        : parsed.success
-          ? parsed.data.openCodeCode
-          : 'operation-failed',
-    };
+    category = { credentialImportCode: invalid ? 'invalid-input' : 'operation-failed' };
   }
   return new ORPCError(code, {
     message,

@@ -117,18 +117,15 @@ export const cloudAccountProjectId: CloudAccountProjectIdOperations = {
   },
 
   async setAccountProjectId({ accountId, projectId, expectedProjectId }) {
-    const { replaceNestServerAccountLeaseToken } = await import('@/server/main');
     const account = CloudAccountRepo.updateProjectId(accountId, projectId, (current) =>
       requireExpectedProjectId(requireGoogleAccount(current), expectedProjectId),
     );
     invalidateActiveDiscoveries(accountId);
-    replaceNestServerAccountLeaseToken(account);
     return { projectId: readProjectId(account) };
   },
 
   fetchAccountProjectId: ({ accountId, expectedProjectId }) =>
     runDiscovery(accountId, async (assertOwner) => {
-      const { replaceNestServerAccountLeaseToken } = await import('@/server/main');
       let account = requireExpectedProjectId(
         requireGoogleAccount(await CloudAccountRepo.getAccount(accountId)),
         expectedProjectId,
@@ -170,7 +167,6 @@ export const cloudAccountProjectId: CloudAccountProjectIdOperations = {
         CloudAccountRepo.assertCurrentAccount(accountId, (current) => {
           account = context.assertCurrent(current);
         });
-        replaceNestServerAccountLeaseToken(account);
       }
 
       const fetched = await GoogleAPIService.fetchProjectId(
@@ -192,7 +188,7 @@ export const cloudAccountProjectId: CloudAccountProjectIdOperations = {
         context.assertCurrent,
       );
       invalidateActiveDiscoveries(accountId);
-      replaceNestServerAccountLeaseToken(updated);
+      void updated;
       return { projectId: projectId.data };
     }),
 };

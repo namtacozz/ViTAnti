@@ -9,7 +9,6 @@ import {
   type DesktopOAuthLoginErrorData,
 } from '@/modules/cloud-account/ipc/router';
 import { configRouter } from '@/modules/config/ipc/router';
-import { gatewayAuditMiddleware, gatewayRouter } from '@/modules/proxy-gateway/ipc/router';
 import { antigravityRuntimeRouter } from '@/modules/antigravity-runtime/ipc/router';
 import { appShellRouter } from '@/modules/app-shell/ipc/router';
 import { workspaceRouter } from '@/modules/workspace/ipc/router';
@@ -189,7 +188,6 @@ const logMiddleware = os.middleware(async ({ next, path }) => {
 export const router = os
   .use(os.middleware(({ next }) => desktopRpcAdmission.run(async () => next({}))))
   .use(logMiddleware)
-  .use(gatewayAuditMiddleware)
   .router({
     ping: os.output(z.string()).handler(async () => 'pong'),
 
@@ -200,6 +198,5 @@ export const router = os
     account: accountRouter,
     cloud: cloudRouter,
     config: configRouter,
-    gateway: gatewayRouter,
     workspace: workspaceRouter,
   });

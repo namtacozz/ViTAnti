@@ -12,7 +12,6 @@ import type {
 } from '@/modules/cloud-account/services/cloud-account-file.service';
 import type { ImportStrategy } from '@/modules/cloud-account/services/cloud-account-file.schema';
 import type { z } from 'zod';
-import type { getNestServerStatus } from '@/server/main';
 import type { listCloudAccountSummaries } from '@/modules/cloud-account/services/cloud-account-summary.service';
 import type { CloudAccountViewSchema } from '@/modules/cloud-account/services/cloud-account-view';
 import type { cloudAccountListService } from '@/modules/cloud-account/services/cloud-account-list.service';
@@ -38,62 +37,12 @@ import type {
   ActiveOAuthClientSchema,
   SetActiveOAuthClientResultSchema,
 } from '@/modules/cloud-account/services/oauth-client-preference.schema';
-import type {
-  ContextCacheStatusSchema,
-  GatewayStartResultSchema,
-  GatewayStopResultSchema,
-} from './schema';
-import type { AuditCurlOperations } from '@/modules/proxy-gateway/traffic-monitor/audit-curl-owner.service';
-import type { OpenCodeOperations } from '@/modules/proxy-gateway/opencode-sync/opencode-owner.service';
-import type { AgentToolsOperations } from '@/modules/proxy-gateway/agent-tools/agent-tools.service';
-import type { DshOperations } from '@/modules/proxy-gateway/dsh-sync/dsh-owner.service';
-import type { ClientConfigOperations } from '@/modules/proxy-gateway/agent-tools/client-config-owner.service';
-
-import type { AuditFileOperations } from '@/modules/proxy-gateway/audit/audit-file-owner.service';
-import type { ThoughtOperations } from '@/modules/proxy-gateway/thought-store/thought-owner.service';
-import type { AuditOperations } from '@/modules/proxy-gateway/audit/audit-owner.service';
 import { ErrorReportingOperations } from '@/modules/config/error-reporting.service';
 
 export interface CoreRpcOperations {
-  gatewayManualStart(
-    port: number,
-  ): Promise<
-    import('@/modules/proxy-gateway/services/gateway-management.schema').GatewayManualStartResult
-  >;
-  gatewayManualStop(): Promise<
-    import('@/modules/proxy-gateway/services/gateway-management.schema').GatewayManualStopResult
-  >;
-  gatewayRetrySaveChoice(
-    choice: import('@/modules/proxy-gateway/services/gateway-management.schema').GatewayRememberChoice,
-  ): Promise<
-    import('@/modules/proxy-gateway/services/gateway-management.schema').GatewayChoicePersistence
-  >;
   errorDiagnostics: import('@/modules/error-diagnostics/public').ErrorDiagnosticOperations;
   diagnosticLogs: import('@/modules/app-shell/diagnostic-logs/core-router').CoreLogReader;
   errorReporting: ErrorReportingOperations;
-  ipcCapture: Pick<
-    ReturnType<
-      typeof import('@/modules/proxy-gateway/audit/ipc-capture-owner').createIpcCaptureOwner
-    >,
-    | 'begin'
-    | 'prepare'
-    | 'appendMetadata'
-    | 'beginPrepared'
-    | 'payload'
-    | 'append'
-    | 'finishPayload'
-    | 'finish'
-    | 'run'
-  >;
-  auditCurl: AuditCurlOperations;
-  thought: ThoughtOperations;
-  audit: AuditOperations;
-  auditFile: AuditFileOperations;
-  openCode: OpenCodeOperations;
-  agentTools: AgentToolsOperations;
-  dsh?: DshOperations;
-  clientConfig: ClientConfigOperations;
-  connectionProfiles: import('@/modules/proxy-gateway/connection-profiles/connection-profiles.owner').ConnectionProfilesOperations;
   localAccount: LocalAccountOperations;
   accountAlertPolicy: CloudAccountAlertPolicyOperations;
   serviceConfig: ServiceConfigOperations;
@@ -110,8 +59,6 @@ export interface CoreRpcOperations {
     filePath: string,
     stripTokens: boolean,
   ): ReturnType<typeof exportCloudAccountFile>;
-  gatewayStatus(): ReturnType<typeof getNestServerStatus>;
-  contextCacheStatus(): z.infer<typeof ContextCacheStatusSchema>;
   accountSummaries(): ReturnType<typeof listCloudAccountSummaries>;
   accountViews(): ReturnType<typeof cloudAccountListService.listViews>;
   accountSecurityStatus(): CloudAccountSecurityStatus;
@@ -159,8 +106,6 @@ export interface CoreRpcOperations {
   oauthClientList(): ReturnType<typeof listOAuthClients>;
   oauthClientActive(): z.infer<typeof ActiveOAuthClientSchema>;
   oauthClientSet(clientKey: string): z.infer<typeof SetActiveOAuthClientResultSchema>;
-  gatewayStart(port: number): Promise<z.infer<typeof GatewayStartResultSchema>>;
-  gatewayStop(): Promise<z.infer<typeof GatewayStopResultSchema>>;
 }
 
 export interface CoreRpcWorkLifecycle {

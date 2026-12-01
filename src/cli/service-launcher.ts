@@ -75,8 +75,6 @@ export function coreEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     'TEMP',
     'SystemRoot',
     'WINDIR',
-    'SENTRY_DSN',
-    'SENTRY_RELEASE',
     'ANTIGRAVITY_DESKTOP_PREFERENCES_PATH',
   ] as const;
   const environment: NodeJS.ProcessEnv = {};
@@ -92,7 +90,6 @@ export async function launchDetachedCore(
   coreEntryPath: string,
   executable: string = process.execPath,
   desktopPreferencesPath?: string,
-  errorReportingDsn?: string,
 ): Promise<LaunchedCore> {
   if (!fs.existsSync(coreEntryPath)) {
     throw new Error(`Core entry is missing: ${coreEntryPath}. Run pnpm run build:core first.`);
@@ -107,7 +104,6 @@ export async function launchDetachedCore(
       ...(desktopPreferencesPath
         ? { ANTIGRAVITY_DESKTOP_PREFERENCES_PATH: desktopPreferencesPath }
         : {}),
-      ...(errorReportingDsn ? { SENTRY_DSN: errorReportingDsn } : {}),
     },
   });
   await once(child, 'spawn');

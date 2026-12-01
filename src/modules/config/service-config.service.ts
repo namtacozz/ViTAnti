@@ -16,10 +16,6 @@ import {
   type ServiceSecretWrite,
   type ServiceConfigApplyIssue,
 } from './service-config.schema';
-import { setServerConfig } from '@/server/server-config';
-import { getNestServerRestartFields, getNestServerStatus } from '@/server/main';
-import { trafficAuditService } from '@/modules/proxy-gateway/audit/traffic-audit.service';
-import { thoughtStoreService } from '@/modules/proxy-gateway/thought-store/thought-store.service';
 import { logger } from '@/shared/logging/logger';
 import {
   assertValidUpstreamProxyConfig,
@@ -330,19 +326,6 @@ export function createServiceConfigService(
     },
     writeSecret: async (input) => {
       const secret = ServiceSecretWriteSchema.parse(input);
-      if (secret.name === 'api-key' && !hasConfiguredApiKey(secret.value ?? '')) {
-        const current = dependencies.load();
-        const status = await getNestServerStatus();
-        const externallyBound =
-          status.running &&
-          (isExternalListenAddress(status.listen_address) ||
-            (!status.listen_address && current.proxy.network.lan_access));
-        if (externallyBound && hasConfiguredApiKey(current.proxy.api_key)) {
-          throw new Error(
-            'A LAN gateway requires an API key. Stop the gateway or switch to local-only access and restart before clearing it.',
-          );
-        }
-      }
       return mutate((previous) => {
         if (secret.name === 'api-key') {
           return { ...previous, proxy: { ...previous.proxy, api_key: secret.value ?? '' } };
@@ -375,20 +358,14 @@ export function createServiceConfigService(
 
 export const serviceConfigService = createServiceConfigService({
   initialization: () => ConfigManager.getInitializationState(),
-  restartFields: getNestServerRestartFields,
+  restartFields: () => [],
   loadForCleanup: () => ConfigManager.loadConfig(true),
   load: () => ConfigManager.getCachedConfig() ?? ConfigManager.loadConfig(true),
   save: (config) => ConfigManager.saveConfig(config),
-  runningPort: async () => {
-    const status = await getNestServerStatus();
-    return status.running ? status.port : null;
-  },
-  apply: async (proxy, config) => {
+  runningPort: async () => null,
+  apply: async (_proxy, config) => {
     const issues: ServiceConfigApplyIssue[] = [];
     const steps: Array<{ step: ServiceConfigApplyIssue['step']; fields: string[]; run(): void | Promise<void> }> = [
-      { step: 'gateway-config', fields: ['proxy'], run: () => setServerConfig(structuredClone(proxy)) },
-      { step: 'audit', fields: ['proxy.traffic_audit'], run: async () => { await trafficAuditService.configure(proxy.traffic_audit); } },
-      { step: 'thought-store', fields: ['proxy.thought_store'], run: async () => { await thoughtStoreService.configure(proxy.thought_store); } },
       ...(config ? [{ step: 'error-diagnostics' as const, fields: ['error_diagnostics'], run: async () => { await errorProcessOwner.configure(config.error_diagnostics); } }] : []),
     ];
     for (const { step, fields, run } of steps) {
@@ -400,7 +377,6 @@ export const serviceConfigService = createServiceConfigService({
         issues.push({ step, fields, reason: 'runtime-application-failed', diagnosticId });
       }
     }
-    trafficAuditService.recordAdminOperation('configure_thought_store');
     return { issues };
   },
 });

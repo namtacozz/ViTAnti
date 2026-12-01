@@ -7,9 +7,12 @@ import type {
   UpdaterJson,
 } from './types';
 
+import {
+  REPOSITORY_RELEASE_TAG_PATH_PREFIX as RELEASE_TAG_PATH_PREFIX,
+  REPOSITORY_RELEASE_TAG_URL_PREFIX as RELEASE_TAG_URL_PREFIX,
+} from '@/shared/constants/repository';
+
 const MANUAL_UPDATE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
-const RELEASE_TAG_URL_PREFIX = 'https://github.com/Draculabo/AntigravityManager/releases/tag/';
-const RELEASE_TAG_PATH_PREFIX = '/Draculabo/AntigravityManager/releases/tag/';
 
 interface BuildManualUpdateInfoInput {
   currentVersion: string;

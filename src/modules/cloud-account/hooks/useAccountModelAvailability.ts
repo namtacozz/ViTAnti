@@ -1,20 +1,16 @@
-import { useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { ipc } from '@/ipc/manager';
+export interface ModelAvailabilityEntry {
+  accountId: string;
+  modelId: string;
+  available: boolean;
+  status: 'available' | 'rate_limited' | 'quota_exhausted' | 'unavailable';
+  reason?: string;
+  detectedAt: number;
+  unavailableUntil: number;
+  message?: string | null;
+}
 
-type ModelAvailabilityList = Awaited<ReturnType<typeof ipc.client.gateway.modelAvailability>>;
-const EMPTY_AVAILABILITY: ModelAvailabilityList = [];
+const EMPTY_AVAILABILITY: ModelAvailabilityEntry[] = [];
 
-export function useAccountModelAvailability(accountId: string) {
-  const selectAccount = useCallback(
-    (entries: ModelAvailabilityList) => entries.filter((entry) => entry.accountId === accountId),
-    [accountId],
-  );
-  const { data } = useQuery({
-    queryKey: ['gateway', 'modelAvailability'],
-    queryFn: () => ipc.client.gateway.modelAvailability(),
-    refetchInterval: 15_000,
-    select: selectAccount,
-  });
-  return data ?? EMPTY_AVAILABILITY;
+export function useAccountModelAvailability(_accountId: string) {
+  return EMPTY_AVAILABILITY;
 }

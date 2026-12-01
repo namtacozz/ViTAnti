@@ -19,7 +19,6 @@ export function desktopCoreConnection(coreEntry: string, executable: string) {
         coreEntry,
         executable,
         path.join(app.getPath('userData'), 'desktop-preferences.json'),
-        process.env.SENTRY_DSN,
       ),
     selectStandaloneCore: async (handshake: CoreHandshake) => {
       const client = new CoreRpcClient(endpoint, undefined, handshake.epoch);

@@ -224,10 +224,7 @@ export const desktopOAuthLogin = new DesktopOAuthLogin({
       }
       return account;
     },
-    async () => {
-      const { reloadNestServerAccountLeaseCache } = await import('@/server/main');
-      return reloadNestServerAccountLeaseCache();
-    },
+    async () => false,
   ),
   selectClient: (clientKey) => {
     if (clientKey) {

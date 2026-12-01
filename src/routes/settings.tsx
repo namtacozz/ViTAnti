@@ -26,10 +26,7 @@ import {
 import { WindowControls } from '@/components/layout/WindowControls';
 import { useState } from 'react';
 import {
-  detectAgyCliExecutable,
   getAntigravityArgs,
-  patchConfiguredAgyBinary,
-  selectAgyCliExecutable,
   selectAntigravityExecutable,
 } from '@/modules/antigravity-runtime/actions/system';
 
@@ -82,19 +79,12 @@ function SettingsPage() {
 
   // Local draft overrides for executable paths and arguments
   const [antigravityExecutableDraft, setAntigravityExecutable] = useState<string | null>(null);
-  const [antigravityCliExecutableDraft, setAntigravityCliExecutable] = useState<string | null>(
-    null,
-  );
   const [antigravityArgsDraft, setAntigravityArgs] = useState<string | null>(null);
   const [isCheckingUpdates, setIsCheckingUpdates] = useState(false);
   const [updateCheckStatus, setUpdateCheckStatus] = useState<string | null>(null);
-  const [isDetectingAgy, setIsDetectingAgy] = useState(false);
-  const [isPatchingAgy, setIsPatchingAgy] = useState(false);
 
   const proxyConfig = config?.proxy;
   const antigravityExecutable = antigravityExecutableDraft ?? config?.antigravity_executable ?? '';
-  const antigravityCliExecutable =
-    antigravityCliExecutableDraft ?? config?.antigravity_cli_executable ?? '';
   const antigravityArgs = antigravityArgsDraft ?? (config?.antigravity_args || []).join(' ');
 
   const { data: appVersion } = useQuery({
@@ -126,74 +116,6 @@ function SettingsPage() {
     const selectedPath = await selectAntigravityExecutable('classic');
     if (selectedPath) {
       await saveAntigravityExecutable(selectedPath);
-    }
-  };
-
-  const saveAntigravityCliExecutable = async (value: string) => {
-    const executablePath = value.trim();
-    setAntigravityCliExecutable(null);
-    if (config) {
-      await saveConfig({
-        ...config,
-        antigravity_cli_executable: executablePath || null,
-      });
-    }
-  };
-
-  const handleSelectAntigravityCliExecutable = async () => {
-    const selectedPath = await selectAgyCliExecutable();
-    if (selectedPath) {
-      await saveAntigravityCliExecutable(selectedPath);
-    }
-  };
-
-  const handleDetectAntigravityCliExecutable = async () => {
-    setIsDetectingAgy(true);
-    try {
-      const detectedPath = await detectAgyCliExecutable();
-      await saveAntigravityCliExecutable(detectedPath);
-      toast({
-        title: t('settings.account.agy_cli_detected'),
-        description: detectedPath,
-      });
-    } catch (error) {
-      toast({
-        error,
-        title: t('settings.account.agy_cli_detect_failed'),
-        description: error instanceof Error ? error.message : String(error),
-        variant: 'destructive',
-      });
-    } finally {
-      setIsDetectingAgy(false);
-    }
-  };
-
-  const handlePatchAgyBinary = async () => {
-    setIsPatchingAgy(true);
-    try {
-      await saveAntigravityCliExecutable(antigravityCliExecutable);
-      const result = await patchConfiguredAgyBinary();
-      const statusKey =
-        result.status === 'patched'
-          ? 'settings.account.agy_patch_success'
-          : 'settings.account.agy_patch_already_applied';
-      toast({
-        title: t(statusKey),
-        description: t('settings.account.agy_patch_result', {
-          architectures: result.architectures.join(', '),
-          backupPath: result.backupPath || t('settings.account.agy_patch_no_backup'),
-          format: result.format,
-        }),
-      });
-    } catch (error) {
-      toast({
-        error,
-        title: t('settings.account.agy_patch_failed'),
-        description: error instanceof Error ? error.message : String(error),
-        variant: 'destructive',
-      });
-    } finally {
-      setIsPatchingAgy(false);
     }
   };
 
@@ -458,72 +380,6 @@ function SettingsPage() {
                           <X className="h-4 w-4" />
                         </Button>
                       )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 rounded-lg border p-4">
-                    <div className="space-y-1">
-                      <Label htmlFor="antigravity-cli-executable">
-                        {t('settings.account.antigravity_cli_executable')}
-                      </Label>
-                      <p className="text-muted-foreground text-xs">
-                        {t('settings.account.antigravity_cli_executable_desc')}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Input
-                        id="antigravity-cli-executable"
-                        value={antigravityCliExecutable}
-                        placeholder={t('settings.account.antigravity_cli_executable_placeholder')}
-                        onChange={(event) => setAntigravityCliExecutable(event.target.value)}
-                        onBlur={() => saveAntigravityCliExecutable(antigravityCliExecutable)}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={isDetectingAgy}
-                        onClick={handleDetectAntigravityCliExecutable}
-                      >
-                        {isDetectingAgy ? (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                          <RefreshCw className="mr-2 h-4 w-4" />
-                        )}
-                        {t('settings.account.detect_antigravity_cli')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        onClick={handleSelectAntigravityCliExecutable}
-                        aria-label={t('settings.account.choose-file')}
-                      >
-                        <FolderOpen className="h-4 w-4" />
-                      </Button>
-                      {antigravityCliExecutable && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          onClick={() => saveAntigravityCliExecutable('')}
-                          aria-label={t('settings.account.clear-field')}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                    <div className="bg-muted/50 flex items-center justify-between gap-4 rounded-md p-3">
-                      <p className="text-muted-foreground text-xs">
-                        {t('settings.account.agy_patch_desc')}
-                      </p>
-                      <Button
-                        type="button"
-                        disabled={!antigravityCliExecutable.trim() || isPatchingAgy}
-                        onClick={handlePatchAgyBinary}
-                      >
-                        {isPatchingAgy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {t('settings.account.agy_patch_action')}
-                      </Button>
                     </div>
                   </div>
 

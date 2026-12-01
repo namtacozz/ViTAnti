@@ -23,8 +23,7 @@ import {
   evictAccountFromActiveLeaseCache,
   quarantineAccountInActiveLeaseCache,
 } from './CloudAccountHealthService';
-import { classifyForbiddenUpstreamError } from '@/server/gateway/common/google-error-details';
-import { proxyModelAvailabilityStore } from '@/server/gateway/shared/services/model-availability.service';
+import { classifyForbiddenUpstreamError } from './google-error-details';
 import { AppError } from '@/shared/errors/appError';
 import { logger } from '@/shared/logging/logger';
 import { CloudAccountRefreshWriteback } from './cloud-account-refresh-writeback';
@@ -202,7 +201,6 @@ async function refreshAccountQuotaCoreOwned(
       await clearAccountStatus(account, writeback.guard);
       await clearValidationHealthAfterSuccessfulProbe(account, writeback.guard);
       await writeback.assertCurrent();
-      proxyModelAvailabilityStore.clearCapabilityFailures(account.id, Object.keys(quota.models));
 
       hooks.onPrimarySuccess?.(account);
       return account;
@@ -257,10 +255,6 @@ async function refreshAccountQuotaCoreOwned(
           await clearAccountStatus(account, writeback.guard);
           await clearValidationHealthAfterSuccessfulProbe(account, writeback.guard);
           await writeback.assertCurrent();
-          proxyModelAvailabilityStore.clearCapabilityFailures(
-            account.id,
-            Object.keys(quota.models),
-          );
 
           hooks.onRetrySuccess?.(account);
           return account;

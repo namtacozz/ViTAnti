@@ -2,7 +2,6 @@ import { CloudAccountRepo } from '../persistence/cloudHandler';
 
 /** Durable deletion commits first; a cleanup failure must never pretend the row was restored. */
 export async function deleteCloudAccount(accountId: string): Promise<void> {
-  const { forgetDeletedNestServerAccount } = await import('@/server/main');
   const { serviceConfigService } = await import('@/modules/config/service-config.service');
   await CloudAccountRepo.removeAccount(accountId);
   const isStillDeleted = () => {
@@ -13,13 +12,6 @@ export async function deleteCloudAccount(accountId: string): Promise<void> {
     return absent;
   };
   const failures: unknown[] = [];
-  try {
-    if (isStillDeleted()) {
-      forgetDeletedNestServerAccount(accountId);
-    }
-  } catch (cause) {
-    failures.push(cause);
-  }
   try {
     await serviceConfigService.clearDeletedAccountPreference(accountId, isStillDeleted);
   } catch (cause) {

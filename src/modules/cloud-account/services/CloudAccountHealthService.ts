@@ -153,17 +153,11 @@ export class CloudAccountHealthService {
 }
 
 export async function evictAccountFromActiveLeaseCache(
-  accountId: string,
-  context: CloudAccountOAuthLeaseContext,
-): Promise<void> {
-  const { evictNestServerAccountLeaseAccount } = await import('@/server/main');
-  evictNestServerAccountLeaseAccount(accountId, context);
-}
+  _accountId: string,
+  _context: CloudAccountOAuthLeaseContext,
+): Promise<void> {}
 
-export async function quarantineAccountInActiveLeaseCache(accountId: string): Promise<void> {
-  const { quarantineNestServerAccountLeaseAccount } = await import('@/server/main');
-  quarantineNestServerAccountLeaseAccount(accountId);
-}
+export async function quarantineAccountInActiveLeaseCache(_accountId: string): Promise<void> {}
 
 /** Clears the local quarantine only on an explicit user request; it does not verify upstream access. */
 export async function clearServiceDisabledManually(accountId: string): Promise<void> {
@@ -171,12 +165,6 @@ export async function clearServiceDisabledManually(accountId: string): Promise<v
   if (!account?.health?.service_disabled) {
     throw new Error('Account is not marked service disabled');
   }
-  const {
-    getNestServerAccountMemoryQuarantineGeneration,
-    quarantineNestServerAccountLeaseAccount,
-  } = await import('@/server/main');
-  quarantineNestServerAccountLeaseAccount(accountId);
-  const generation = getNestServerAccountMemoryQuarantineGeneration(accountId);
   let statusCleared = false;
   try {
     await CloudAccountHealthService.mutateHealth(
@@ -193,12 +181,6 @@ export async function clearServiceDisabledManually(accountId: string): Promise<v
           if (account.status_reason && isServiceDisabledReason(account.status_reason)) {
             await CloudAccountRepo.setAccountStatus(accountId, 'active', null);
             statusCleared = true;
-          }
-          const { reloadNestServerAccountLeaseCache, clearNestServerAccountMemoryQuarantine } =
-            await import('@/server/main');
-          await reloadNestServerAccountLeaseCache();
-          if (!clearNestServerAccountMemoryQuarantine(accountId, generation)) {
-            throw new Error('A new account quarantine was detected during manual release');
           }
         },
         rollbackOnAfterCommitFailure: true,
@@ -224,13 +206,10 @@ export async function clearServiceDisabledManually(accountId: string): Promise<v
 }
 
 export async function syncAccountOAuthHealthToActiveLeaseCache(
-  accountId: string,
-  oauthHealth: CloudAccountHealth['oauth'],
-  context: CloudAccountOAuthLeaseContext,
-): Promise<void> {
-  const { updateNestServerAccountLeaseOAuthHealth } = await import('@/server/main');
-  updateNestServerAccountLeaseOAuthHealth(accountId, oauthHealth, context);
-}
+  _accountId: string,
+  _oauthHealth: CloudAccountHealth['oauth'],
+  _context: CloudAccountOAuthLeaseContext,
+): Promise<void> {}
 
 /**
  * Clears sticky validation state only after a successful provider probe and
@@ -262,11 +241,9 @@ export async function clearValidationHealthAfterSuccessfulProbe(
     {
       assertAccount: guard,
       afterCommit: async () => {
-        const { reloadNestServerAccountLeaseCache } = await import('@/server/main');
         if (guard) {
           guard(await CloudAccountRepo.getAccount(account.id));
         }
-        await reloadNestServerAccountLeaseCache();
       },
       rollbackOnAfterCommitFailure: true,
     },

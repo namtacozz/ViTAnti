@@ -27,7 +27,7 @@ export {
   CredentialStoreReadError,
 } from './credentials/antigravityCredentialStore';
 export { buildAntigravityCredentialPayload } from './credentials/antigravityCredentialPayload';
-export { detectAgyCliExecutablePath } from './binary-patch/agyCliPathDetection';
+export { detectAgyCliExecutablePath } from './utils/agyCliPathDetection';
 export { restoreWindowsIdeCredentials } from './credentials/windowsIdeRecovery';
 export { restoreLinuxIdeCredentials } from './credentials/linuxIdeRecovery';
 export { WindowsAgyCredentialWriteError } from './credentials/windowsAgyAccountWrite';

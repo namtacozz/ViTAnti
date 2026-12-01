@@ -17,8 +17,7 @@ type ActionResult =
     }
   | { status: 'error'; message: string };
 
-const RELEASE_DOWNLOAD_URL =
-  'https://github.com/Draculabo/AntigravityManager/releases/latest/download';
+import { REPOSITORY_LATEST_DOWNLOAD_URL as RELEASE_DOWNLOAD_URL } from '@/shared/constants/repository';
 let updater: AppImageUpdater | null = null;
 let installTarget: string | null = null;
 let notifyUpdate: NotifyUpdate | null = null;

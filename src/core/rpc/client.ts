@@ -1,29 +1,5 @@
-import type { AuditFileOperations } from '@/modules/proxy-gateway/audit/audit-file-owner.service';
-import {
-  GatewayRememberChoiceSchema,
-  GatewayManualStartResultSchema,
-  GatewayManualStopResultSchema,
-  GatewayChoicePersistenceSchema,
-  type GatewayRememberChoice,
-} from '@/modules/proxy-gateway/services/gateway-management.schema';
 import { LogSourceSchema } from '@/modules/app-shell/diagnostic-logs/schema';
-import type { IpcCaptureOperations } from '@/modules/proxy-gateway/audit/ipc-capture-owner';
-import {
-  IpcCaptureBeginResultSchema,
-  IpcCaptureAckSchema,
-  IpcCaptureCapabilitySchema,
-} from '@/modules/proxy-gateway/audit/ipc-capture.schema';
-import type { AuditCurlOperations } from '@/modules/proxy-gateway/traffic-monitor/audit-curl-owner.service';
-import { createAuditCurlClient } from '@/modules/proxy-gateway/traffic-monitor/audit-curl-owner.client';
-import type { ThoughtOperations } from '@/modules/proxy-gateway/thought-store/thought-owner.service';
-import { createThoughtClient } from '@/modules/proxy-gateway/thought-store/thought-owner.client';
 import { createErrorDiagnosticClient } from '@/modules/error-diagnostics/public';
-import type { AuditOperations } from '@/modules/proxy-gateway/audit/audit-owner.service';
-import { createAuditClient } from '@/modules/proxy-gateway/audit/audit-owner.client';
-import {
-  AuditFileOwnerError,
-  AuditFileExportResultSchema,
-} from '@/modules/proxy-gateway/audit/audit-file-owner.schema';
 import { CloudAccountSwitchStatusSchema } from '@/modules/cloud-account/services/cloud-account-switch-status.schema';
 import {
   CloudAccountAlertPolicySchema,
@@ -86,12 +62,6 @@ import {
 } from '@/modules/cloud-account/services/oauth-client-preference.schema';
 import { createLocalRpcFetch } from './local-fetch';
 import { CORE_ACCOUNT_MUTATION_TIMEOUT_MS } from './timeouts';
-import {
-  GatewayStatusSchema,
-  ContextCacheStatusSchema,
-  GatewayStartResultSchema,
-  GatewayStopResultSchema,
-} from './schema';
 import type { CoreRpcRouter } from './router';
 import type { AntigravityAppTarget } from '@/shared/platform/antigravityAppTarget';
 import { CloudAccountSecurityStatusSchema } from '@/modules/cloud-account/services/cloud-account-security-status.schema';
@@ -108,24 +78,6 @@ import {
 import type { DeviceProfile, DeviceProfilesSnapshot } from '@/modules/identity-profile/types';
 
 import { createLocalAccountClient } from '@/modules/account/services/local-account-client';
-import { createOpenCodeClient } from '@/modules/proxy-gateway/opencode-sync/opencode-owner.client';
-import { createAgentToolsClient } from '@/modules/proxy-gateway/agent-tools/agent-tools.client';
-import { createClientConfigClient } from '@/modules/proxy-gateway/agent-tools/client-config-owner.client';
-import { createConnectionProfilesClient } from '@/modules/proxy-gateway/connection-profiles/connection-profiles.client';
-import type { ConnectionProfilesOperations } from '@/modules/proxy-gateway/connection-profiles/connection-profiles.owner';
-import type { ClientConfigOperations } from '@/modules/proxy-gateway/agent-tools/client-config-owner.service';
-import type { AgentToolsOperations } from '@/modules/proxy-gateway/agent-tools/agent-tools.service';
-import type { DshOperations } from '@/modules/proxy-gateway/dsh-sync/dsh-owner.service';
-import {
-  DshPreviewSchema,
-  DshStatusSchema,
-  DshWriteResultSchema,
-  type DshPreviewInput,
-  type DshProfileInput,
-  type DshRemoveInput,
-  type DshSyncInput,
-} from '@/modules/proxy-gateway/dsh-sync/dsh-owner.schema';
-import type { OpenCodeOperations } from '@/modules/proxy-gateway/opencode-sync/opencode-owner.service';
 import type { LocalAccountOperations } from '@/modules/account/services/local-account-owner.service';
 
 export class CoreRpcClient {
@@ -136,17 +88,7 @@ export class CoreRpcClient {
   async setErrorReportingEnabled(enabled: boolean): Promise<void> {
     await this.rpc.errorReporting.setEnabled({ enabled });
   }
-  readonly ipcCapture: IpcCaptureOperations;
   readonly endpoint: string;
-  readonly auditCurl: AuditCurlOperations;
-  readonly thought: ThoughtOperations;
-  readonly audit: AuditOperations;
-  readonly auditFile: AuditFileOperations;
-  readonly openCode: OpenCodeOperations;
-  readonly agentTools: AgentToolsOperations;
-  readonly dsh: DshOperations;
-  readonly clientConfig: ClientConfigOperations;
-  readonly connectionProfiles: ConnectionProfilesOperations;
   readonly localAccounts: LocalAccountOperations;
   async readAccountAlertPolicy() {
     return CloudAccountAlertPolicySchema.parse(await this.rpc.accountAlertPolicy.read());
@@ -191,69 +133,7 @@ export class CoreRpcClient {
       );
     this.rpc = connect(timeoutMs);
     this.accountMutationRpc = connect(timeoutMs ?? CORE_ACCOUNT_MUTATION_TIMEOUT_MS);
-    this.ipcCapture = {
-      prepare: async () => IpcCaptureCapabilitySchema.parse(await this.rpc.ipcCapture.prepare()),
-      appendMetadata: async (input) =>
-        IpcCaptureAckSchema.parse(await this.rpc.ipcCapture.appendMetadata(input)),
-      beginPrepared: async (input) =>
-        IpcCaptureBeginResultSchema.parse(await this.rpc.ipcCapture.beginPrepared(input)),
-      begin: async (input) =>
-        IpcCaptureBeginResultSchema.parse(await this.rpc.ipcCapture.begin(input)),
-      payload: async (input) => IpcCaptureAckSchema.parse(await this.rpc.ipcCapture.payload(input)),
-      append: async (input) => IpcCaptureAckSchema.parse(await this.rpc.ipcCapture.append(input)),
-      finishPayload: async (input) =>
-        IpcCaptureAckSchema.parse(await this.rpc.ipcCapture.finishPayload(input)),
-      finish: async (input) => IpcCaptureAckSchema.parse(await this.rpc.ipcCapture.finish(input)),
-    };
-    this.audit = createAuditClient(this.accountMutationRpc.audit);
-    this.thought = createThoughtClient(this.accountMutationRpc.thought);
     this.errorDiagnostics = createErrorDiagnosticClient(this.accountMutationRpc.errorDiagnostics);
-    this.auditCurl = createAuditCurlClient(this.accountMutationRpc.auditCurl);
-    this.auditFile = {
-      exportHar: async (input) => {
-        try {
-          return AuditFileExportResultSchema.parse(
-            await this.accountMutationRpc.auditFile.exportHar(input),
-          );
-        } catch {
-          throw new AuditFileOwnerError();
-        }
-      },
-      exportSession: async (input) => {
-        try {
-          return AuditFileExportResultSchema.parse(
-            await this.accountMutationRpc.auditFile.exportSession(input),
-          );
-        } catch {
-          throw new AuditFileOwnerError();
-        }
-      },
-      exportBody: async (input) => {
-        try {
-          return AuditFileExportResultSchema.parse(
-            await this.accountMutationRpc.auditFile.exportBody(input),
-          );
-        } catch {
-          throw new AuditFileOwnerError();
-        }
-      },
-    };
-    this.openCode = createOpenCodeClient(this.accountMutationRpc.openCode);
-    this.agentTools = createAgentToolsClient(this.accountMutationRpc.agentTools);
-    this.clientConfig = createClientConfigClient(this.accountMutationRpc.clientConfig);
-    this.connectionProfiles = createConnectionProfilesClient(
-      this.accountMutationRpc.connectionProfiles,
-    );
-    this.dsh = {
-      status: async (input: DshProfileInput) =>
-        DshStatusSchema.parse(await this.accountMutationRpc.dsh.status(input)),
-      preview: async (input: DshPreviewInput) =>
-        DshPreviewSchema.parse(await this.accountMutationRpc.dsh.preview(input)),
-      sync: async (input: DshSyncInput) =>
-        DshWriteResultSchema.parse(await this.accountMutationRpc.dsh.sync(input)),
-      remove: async (input: DshRemoveInput) =>
-        DshWriteResultSchema.parse(await this.accountMutationRpc.dsh.remove(input)),
-    };
     this.localAccounts = createLocalAccountClient(
       this.rpc.localAccount,
       this.accountMutationRpc.localAccount,
@@ -339,40 +219,6 @@ export class CoreRpcClient {
 
   async ping(): Promise<'pong'> {
     return z.literal('pong').parse(await this.rpc.ping());
-  }
-
-  async gatewayStatus(): Promise<z.infer<typeof GatewayStatusSchema>> {
-    return GatewayStatusSchema.parse(await this.rpc.gatewayStatus());
-  }
-
-  async contextCacheStatus(): Promise<z.infer<typeof ContextCacheStatusSchema>> {
-    return ContextCacheStatusSchema.parse(await this.rpc.contextCacheStatus());
-  }
-
-  async startGateway(port: number): Promise<z.infer<typeof GatewayStartResultSchema>> {
-    return GatewayStartResultSchema.parse(await this.rpc.gatewayStart({ port }));
-  }
-
-  async manualStartGateway(port: number) {
-    return GatewayManualStartResultSchema.parse(
-      await this.accountMutationRpc.gatewayManualStart({ port }),
-    );
-  }
-
-  async manualStopGateway() {
-    return GatewayManualStopResultSchema.parse(await this.accountMutationRpc.gatewayManualStop());
-  }
-
-  async retryGatewaySaveChoice(choice: GatewayRememberChoice) {
-    return GatewayChoicePersistenceSchema.parse(
-      await this.accountMutationRpc.gatewayRetrySaveChoice(
-        GatewayRememberChoiceSchema.parse(choice),
-      ),
-    );
-  }
-
-  async stopGateway(): Promise<z.infer<typeof GatewayStopResultSchema>> {
-    return GatewayStopResultSchema.parse(await this.rpc.gatewayStop());
   }
 
   async accountSummaries(): Promise<z.infer<typeof CloudAccountSummarySchema>[]> {

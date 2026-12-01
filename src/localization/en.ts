@@ -1,7 +1,5 @@
 import { errorDiagnosticsEnglish } from '@/modules/error-diagnostics/localization';
-import { imageSendWindowEnglish } from '@/modules/proxy-gateway/settings/localization';
 const en = {
-  'image-send-window': imageSendWindowEnglish,
   'error-diagnostics': errorDiagnosticsEnglish,
   'workspace-profile': {
     'path-copied': 'Path Copied',

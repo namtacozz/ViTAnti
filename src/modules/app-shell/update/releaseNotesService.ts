@@ -1,6 +1,7 @@
 import axios from 'axios';
 import semver from 'semver';
 import { createAxiosHttpClient } from '@/shared/http/axios-json-client';
+import { REPOSITORY_API_URL } from '@/shared/constants/repository';
 import { logger } from '@/shared/logging/logger';
 import {
   GitHubReleaseNotesSchema,
@@ -61,7 +62,7 @@ export async function getReleaseNotes(
 
   try {
     const release = await http.requestJson(
-      `https://api.github.com/repos/Draculabo/AntigravityManager/releases/tags/${encodeURIComponent(tagName)}`,
+      `${REPOSITORY_API_URL}/releases/tags/${encodeURIComponent(tagName)}`,
       {
         operation: 'release-notes-github-api',
         responseSchema: GitHubReleaseNotesSchema,

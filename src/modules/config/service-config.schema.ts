@@ -247,7 +247,6 @@ export const DesktopPreferencesUpdateSchema = DesktopPreferencesSchema.extend({
   zoom_percent: DesktopZoomSchema,
   start_in_tray: z.boolean(),
   telemetry_enabled: z.boolean(),
-  clarity_enabled: z.boolean(),
   privacy_consent_asked: z.boolean(),
   provider_groupings_enabled: z.boolean(),
   grid_layout: AppConfigSchema.shape.grid_layout.removeDefault(),

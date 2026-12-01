@@ -1,5 +1,6 @@
+import { REPOSITORY_PATH } from '@/shared/constants/repository';
+
 const GITHUB_ORIGIN = 'https://github.com';
-const REPOSITORY_PATH = '/Draculabo/AntigravityManager';
 
 export function isTrustedExternalUrl(url: string): boolean {
   try {

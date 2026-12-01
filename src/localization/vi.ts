@@ -1,7 +1,5 @@
 import { errorDiagnosticsEnglish } from '@/modules/error-diagnostics/localization';
-import { imageSendWindowEnglish } from '@/modules/proxy-gateway/settings/localization';
 const vi = {
-  'image-send-window': imageSendWindowEnglish,
   'error-diagnostics': errorDiagnosticsEnglish,
   'account-evidence': {
     'subscription-unavailable':
